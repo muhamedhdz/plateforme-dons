@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    driver-class-name: org.postgresql.Driver
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+  thymeleaf:
+    cache: true
+
+dons:
+  securite:
+    secret-jwt: ${DONS_JWT_SECRET}
+    cookie-secure: true

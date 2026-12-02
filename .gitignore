@@ -1,0 +1,8 @@
+target/
+data/
+.mvn/timing.properties
+.idea/
+*.iml
+.vscode/
+.DS_Store
+*.log
