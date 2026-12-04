@@ -1,10 +1,15 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <title>Plateforme de dons</title>
 </head>
 <body>
     <h1>Plateforme de dons</h1>
+    <nav aria-label="Compte utilisateur">
+        <a th:href="@{/inscription}">Créer un compte</a>
+        <a th:href="@{/connexion}">Se connecter</a>
+        <a th:href="@{/moi}">Mon profil</a>
+    </nav>
 </body>
 </html>

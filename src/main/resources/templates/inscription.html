@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Inscription – Plateforme de dons</title>
+</head>
+<body>
+    <h1>Inscription</h1>
+    <p role="alert" th:if="${erreur}" th:text="${erreur.message}"></p>
+    <form method="post">
+        <p><label>Nom <input name="nom" autocomplete="name" maxlength="255" required></label></p>
+        <p><label>Adresse électronique <input type="email" name="email" autocomplete="email" maxlength="255" required></label></p>
+        <p><label>Mot de passe <input type="password" name="motDePasse" autocomplete="new-password" required></label></p>
+        <button type="submit">Créer mon compte</button>
+    </form>
+    <p><a href="./">Accueil</a></p>
+</body>
+</html>

@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Erreur – Plateforme de dons</title>
+</head>
+<body>
+    <h1>Erreur <span th:text="${erreur.statut}"></span></h1>
+    <p role="alert" th:text="${erreur.message}"></p>
+</body>
+</html>

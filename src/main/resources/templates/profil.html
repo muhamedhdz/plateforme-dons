@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Mon profil – Plateforme de dons</title>
+</head>
+<body>
+    <h1>Mon profil</h1>
+    <dl>
+        <dt>Nom</dt><dd th:text="${utilisateur.nom}"></dd>
+        <dt>Adresse électronique</dt><dd th:text="${utilisateur.email}"></dd>
+        <dt>Date d’inscription</dt><dd th:text="${utilisateur.dateCreation}"></dd>
+    </dl>
+    <form method="post" th:action="@{/deconnexion}"><button type="submit">Me déconnecter</button></form>
+</body>
+</html>
