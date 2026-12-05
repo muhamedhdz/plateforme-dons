@@ -1,3 +1,6 @@
+server:
+  forward-headers-strategy: framework
+
 spring:
   datasource:
     url: jdbc:h2:mem:donstest;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
@@ -11,3 +14,14 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  mvc:
+    hiddenmethod:
+      filter:
+        enabled: true
+
+dons:
+  securite:
+    secret-jwt: cle-reservee-aux-tests-automatises-de-la-plateforme
+    duree-jeton-secondes: 86400
+    cookie-nom: DONS_TOKEN
+    cookie-secure: false
