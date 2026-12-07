@@ -1,0 +1,157 @@
+package fr.uca.dons.web;
+
+import fr.uca.dons.domaine.EtatObjet;
+import fr.uca.dons.domaine.StatutAnnonce;
+import fr.uca.dons.securite.UtilisateurPrincipal;
+import fr.uca.dons.service.AnnonceVue;
+import fr.uca.dons.service.ServiceAnnonce;
+import fr.uca.dons.service.ServiceAnnonce.Saisie;
+import java.util.Arrays;
+import org.springframework.hateoas.CollectionModel;
+import org.springframework.hateoas.EntityModel;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.context.request.ServletWebRequest;
+
+import static org.springframework.hateoas.MediaTypes.HAL_JSON_VALUE;
+import static org.springframework.http.MediaType.APPLICATION_FORM_URLENCODED_VALUE;
+import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
+import static org.springframework.http.MediaType.TEXT_HTML_VALUE;
+
+@Controller
+@RequestMapping("/annonces")
+public class AnnonceController {
+    private final ServiceAnnonce service;
+    private final AssembleurAnnonce assembleur;
+
+    public AnnonceController(ServiceAnnonce service, AssembleurAnnonce assembleur) {
+        this.service = service;
+        this.assembleur = assembleur;
+    }
+
+    public record Formulaire(String titre, String description, EtatObjet etatObjet, String zoneGeographique,
+                             Boolean mainPropre, Boolean envoiPossible, String motsCles, StatutAnnonce statut) {
+        Saisie saisie() {
+            return new Saisie(titre, description, etatObjet, zoneGeographique, mainPropre, envoiPossible,
+                    motsCles == null ? null : Arrays.asList(motsCles.split(",")), statut);
+        }
+    }
+
+    @GetMapping(produces = TEXT_HTML_VALUE)
+    public String liste(Model modele, ServletWebRequest requete, @AuthenticationPrincipal UtilisateurPrincipal courant) {
+        var liste = service.lister();
+        if (CacheAnnonces.listeInchangee(requete, liste, idDe(courant), true)) {
+            return null;
+        }
+        modele.addAttribute("annonces", liste.annonces());
+        return "annonces/liste";
+    }
+
+    @GetMapping(produces = {HAL_JSON_VALUE, APPLICATION_JSON_VALUE})
+    @ResponseBody
+    public CollectionModel<EntityModel<AnnonceVue>> listeJson(ServletWebRequest requete,
+            @AuthenticationPrincipal UtilisateurPrincipal courant) {
+        var liste = service.lister();
+        Long utilisateurId = idDe(courant);
+        if (CacheAnnonces.listeInchangee(requete, liste, utilisateurId, false)) {
+            return null;
+        }
+        return assembleur.liste(liste.annonces(), utilisateurId);
+    }
+
+    @GetMapping(value = "/{id:[0-9]+}", produces = TEXT_HTML_VALUE)
+    public String detail(@PathVariable Long id, Model modele, ServletWebRequest requete,
+                         @AuthenticationPrincipal UtilisateurPrincipal courant) {
+        AnnonceVue annonce = service.consulter(id);
+        if (CacheAnnonces.detailInchange(requete, annonce, idDe(courant), true)) {
+            return null;
+        }
+        modele.addAttribute("annonce", annonce);
+        modele.addAttribute("proprietaire", annonce.appartientA(idDe(courant)));
+        return "annonces/detail";
+    }
+
+    @GetMapping(value = "/{id:[0-9]+}", produces = {HAL_JSON_VALUE, APPLICATION_JSON_VALUE})
+    @ResponseBody
+    public EntityModel<AnnonceVue> detailJson(@PathVariable Long id, ServletWebRequest requete,
+            @AuthenticationPrincipal UtilisateurPrincipal courant) {
+        AnnonceVue annonce = service.consulter(id);
+        if (CacheAnnonces.detailInchange(requete, annonce, idDe(courant), false)) {
+            return null;
+        }
+        return assembleur.detail(annonce, idDe(courant));
+    }
+
+    @GetMapping(value = "/nouvelle", produces = TEXT_HTML_VALUE)
+    public String nouvelle() {
+        return "annonces/formulaire";
+    }
+
+    @GetMapping(value = "/{id}/edition", produces = TEXT_HTML_VALUE)
+    public String edition(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal courant, Model modele) {
+        modele.addAttribute("annonce", service.editer(id, courant.id()));
+        return "annonces/formulaire";
+    }
+
+    @PostMapping(consumes = APPLICATION_JSON_VALUE, produces = {HAL_JSON_VALUE, APPLICATION_JSON_VALUE})
+    public ResponseEntity<EntityModel<AnnonceVue>> creerJson(@RequestBody Saisie saisie,
+            @AuthenticationPrincipal UtilisateurPrincipal courant) {
+        AnnonceVue annonce = service.creer(courant.id(), saisie);
+        return ResponseEntity.created(Liens.adresse("/annonces/" + annonce.id()))
+                .body(assembleur.detail(annonce, courant.id()));
+    }
+
+    @PostMapping(consumes = APPLICATION_FORM_URLENCODED_VALUE, produces = TEXT_HTML_VALUE)
+    public ResponseEntity<Void> creer(@ModelAttribute Formulaire formulaire,
+                                      @AuthenticationPrincipal UtilisateurPrincipal courant) {
+        AnnonceVue annonce = service.creer(courant.id(), formulaire.saisie());
+        return rediriger("/annonces/" + annonce.id());
+    }
+
+    @RequestMapping(value = "/{id}", method = {RequestMethod.PUT, RequestMethod.PATCH},
+            consumes = APPLICATION_JSON_VALUE, produces = {HAL_JSON_VALUE, APPLICATION_JSON_VALUE})
+    @ResponseBody
+    public EntityModel<AnnonceVue> modifierJson(@PathVariable Long id, @RequestBody Saisie saisie,
+            @AuthenticationPrincipal UtilisateurPrincipal courant, ServletWebRequest requete) {
+        return assembleur.detail(modifier(id, saisie, courant, requete), courant.id());
+    }
+
+    @RequestMapping(value = "/{id}", method = {RequestMethod.PUT, RequestMethod.PATCH},
+            consumes = APPLICATION_FORM_URLENCODED_VALUE, produces = TEXT_HTML_VALUE)
+    public ResponseEntity<Void> modifierFormulaire(@PathVariable Long id, @ModelAttribute Formulaire formulaire,
+            @AuthenticationPrincipal UtilisateurPrincipal courant, ServletWebRequest requete) {
+        modifier(id, formulaire.saisie(), courant, requete);
+        return rediriger("/annonces/" + id);
+    }
+
+    private AnnonceVue modifier(Long id, Saisie saisie, UtilisateurPrincipal courant, ServletWebRequest requete) {
+        return service.modifier(id, courant.id(), saisie, "PATCH".equals(requete.getRequest().getMethod()),
+                CacheAnnonces.versionsAcceptees(id, requete.getHeader("If-Match")));
+    }
+
+    @DeleteMapping(value = "/{id}", produces = {HAL_JSON_VALUE, APPLICATION_JSON_VALUE})
+    public ResponseEntity<Void> supprimerJson(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal courant,
+            @RequestHeader(value = "If-Match", required = false) String condition) {
+        service.supprimer(id, courant.id(), CacheAnnonces.versionsAcceptees(id, condition));
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping(value = "/{id}", produces = TEXT_HTML_VALUE)
+    public ResponseEntity<Void> supprimer(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal courant,
+            @RequestHeader(value = "If-Match", required = false) String condition) {
+        service.supprimer(id, courant.id(), CacheAnnonces.versionsAcceptees(id, condition));
+        return rediriger("/annonces");
+    }
+
+    private static Long idDe(UtilisateurPrincipal courant) {
+        return courant == null ? null : courant.id();
+    }
+
+    private static ResponseEntity<Void> rediriger(String chemin) {
+        return ResponseEntity.status(HttpStatus.SEE_OTHER).location(Liens.adresse(chemin)).build();
+    }
+}

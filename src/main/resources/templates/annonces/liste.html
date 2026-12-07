@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Annonces de dons</title></head>
+<body>
+<main>
+    <h1>Annonces de dons</h1>
+    <a th:href="@{/annonces/nouvelle}">Créer une annonce</a>
+    <p th:if="${annonces.isEmpty()}">Aucune annonce pour le moment.</p>
+    <ul>
+        <li th:each="annonce : ${annonces}">
+            <a th:href="@{/annonces/{id}(id=${annonce.id})}" th:text="${annonce.titre}"></a>
+            <span th:text="${annonce.zoneGeographique}"></span>
+        </li>
+    </ul>
+</main>
+</body>
+</html>

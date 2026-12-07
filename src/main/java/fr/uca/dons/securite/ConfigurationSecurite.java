@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -41,7 +42,9 @@ public class ConfigurationSecurite {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(a -> a.requestMatchers("/", "/inscription", "/connexion",
-                        "/deconnexion", "/error").permitAll().anyRequest().authenticated())
+                        "/deconnexion", "/error").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/annonces", "/annonces/{id:[0-9]+}").permitAll()
+                        .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint((requete, reponse, cause) -> {
                     reponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     erreurs.resolveException(requete, reponse, null,

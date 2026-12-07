@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title th:text="${annonce.titre}">Annonce</title></head>
+<body>
+<main>
+    <a th:href="@{/annonces}">Toutes les annonces</a>
+    <h1 th:text="${annonce.titre}"></h1>
+    <p th:text="${annonce.description}"></p>
+    <dl>
+        <dt>Donneur</dt><dd th:text="${annonce.donneurNom}"></dd>
+        <dt>Zone géographique</dt><dd th:text="${annonce.zoneGeographique}"></dd>
+        <dt>État de l’objet</dt><dd th:text="${annonce.etatObjet}"></dd>
+        <dt>Statut</dt><dd th:text="${annonce.statut}"></dd>
+        <dt>Publication</dt><dd th:text="${annonce.datePublication}"></dd>
+        <dt>Dernière modification</dt><dd th:text="${annonce.dateModification}"></dd>
+        <dt>Remise en main propre</dt><dd th:text="${annonce.mainPropre ? 'Oui' : 'Non'}"></dd>
+        <dt>Envoi possible</dt><dd th:text="${annonce.envoiPossible ? 'Oui' : 'Non'}"></dd>
+        <dt>Mots-clés</dt><dd th:text="${#strings.listJoin(annonce.motsCles, ', ')}"></dd>
+    </dl>
+    <div th:if="${proprietaire}">
+        <a th:href="@{/annonces/{id}/edition(id=${annonce.id})}">Modifier</a>
+        <form method="post" th:action="@{/annonces/{id}(id=${annonce.id})}">
+            <input type="hidden" name="_method" value="DELETE">
+            <button type="submit">Supprimer</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>
