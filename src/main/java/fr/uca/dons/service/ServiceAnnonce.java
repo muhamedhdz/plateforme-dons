@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -31,17 +30,6 @@ public class ServiceAnnonce {
 
     public record Saisie(String titre, String description, EtatObjet etatObjet, String zoneGeographique,
                         Boolean mainPropre, Boolean envoiPossible, List<String> motsCles, StatutAnnonce statut) {}
-
-    public record Liste(List<AnnonceVue> annonces, Instant dateModification) {}
-
-    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public Liste lister() {
-        List<AnnonceVue> vues = annonces.findAllByOrderByDatePublicationDescIdDesc().stream()
-                .map(AnnonceVue::depuis).toList();
-        Instant modification = vues.stream().map(AnnonceVue::dateModification)
-                .reduce(annonces.derniereSuppression(), (a, b) -> a.isAfter(b) ? a : b);
-        return new Liste(vues, modification);
-    }
 
     @Transactional(readOnly = true)
     public AnnonceVue consulter(Long id) {

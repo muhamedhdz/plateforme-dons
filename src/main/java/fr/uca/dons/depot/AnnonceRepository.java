@@ -3,7 +3,6 @@ package fr.uca.dons.depot;
 import fr.uca.dons.domaine.Annonce;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,16 +12,10 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface AnnonceRepository extends JpaRepository<Annonce, Long> {
     @EntityGraph(attributePaths = {"donneur", "motsCles"})
-    List<Annonce> findAllByOrderByDatePublicationDescIdDesc();
-
-    @EntityGraph(attributePaths = {"donneur", "motsCles"})
     Optional<Annonce> findWithDetailsById(Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Annonce> findPourModificationById(Long id);
-
-    @Query(value = "select derniere_suppression from catalogue_annonces where id = 1", nativeQuery = true)
-    Instant derniereSuppression();
 
     @Modifying
     @Query(value = "update catalogue_annonces set derniere_suppression = greatest(derniere_suppression, :date) where id = 1",
