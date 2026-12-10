@@ -1,7 +1,7 @@
 package fr.uca.dons.web;
 
 import fr.uca.dons.service.AnnonceVue;
-import fr.uca.dons.service.ServiceAnnonce.Liste;
+import fr.uca.dons.service.ServiceRechercheAnnonce.PageAnnonces;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
@@ -36,8 +36,12 @@ final class CacheAnnonces {
         return verifier(requete, etag, annonce.dateModification(), utilisateurId);
     }
 
-    static boolean listeInchangee(ServletWebRequest requete, Liste liste, Long utilisateurId, boolean html) {
-        var etat = new StringBuilder(html ? "html" : "json");
+    static boolean listeInchangee(ServletWebRequest requete, PageAnnonces liste, String adresse,
+                                 Long utilisateurId, boolean html) {
+        var page = liste.annonces();
+        var etat = new StringBuilder(html ? "html" : "json").append('|').append(adresse).append('|')
+                .append(page.getNumber()).append('|').append(page.getSize()).append('|')
+                .append(page.getTotalElements()).append('|').append(page.getTotalPages());
         for (AnnonceVue annonce : liste.annonces()) {
             etat.append(etiquette(annonce.id(), annonce.version(), html, annonce.appartientA(utilisateurId)));
         }

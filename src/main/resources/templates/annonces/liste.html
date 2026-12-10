@@ -5,6 +5,41 @@
 <main>
     <h1>Annonces de dons</h1>
     <a th:href="@{/annonces/nouvelle}">Créer une annonce</a>
+    <form method="get" th:action="@{/annonces}" th:object="${criteres}">
+        <label>Titre ou description <input type="search" th:field="*{q}"></label>
+        <label>Zone géographique <input th:field="*{zone}"></label>
+        <label>État de l’objet
+            <select th:field="*{etat}">
+                <option value="">Tous les états</option>
+                <option th:each="etat : ${etats}" th:value="${etat}" th:text="${etat}"></option>
+            </select>
+        </label>
+        <label th:each="mot : *{motCle}">Mot-clé <input name="motCle" th:value="${mot}"></label>
+        <label>Ajouter un mot-clé <input name="motCle"></label>
+        <label>Remise en main propre
+            <select th:field="*{mainPropre}">
+                <option value="">Indifférent</option><option value="true">Oui</option><option value="false">Non</option>
+            </select>
+        </label>
+        <label>Envoi possible
+            <select th:field="*{envoiPossible}">
+                <option value="">Indifférent</option><option value="true">Oui</option><option value="false">Non</option>
+            </select>
+        </label>
+        <label>Statut
+            <select th:field="*{statut}">
+                <option th:each="statut : ${statuts}" th:value="${statut}" th:text="${statut}"></option>
+            </select>
+        </label>
+        <label>Tri
+            <select th:field="*{tri}">
+                <option value="recent">Plus récentes</option><option value="ancien">Plus anciennes</option>
+                <option value="titre">Titre</option>
+            </select>
+        </label>
+        <label>Résultats par page <input type="number" min="1" max="50" required th:field="*{taille}"></label>
+        <button type="submit">Rechercher</button>
+    </form>
     <p th:if="${annonces.isEmpty()}">Aucune annonce pour le moment.</p>
     <ul>
         <li th:each="annonce : ${annonces}">
@@ -12,6 +47,10 @@
             <span th:text="${annonce.zoneGeographique}"></span>
         </li>
     </ul>
+    <nav aria-label="Pagination">
+        <a th:if="${liens['prev']}" th:href="${liens['prev']}" rel="prev">Précédent</a>
+        <a th:if="${liens['next']}" th:href="${liens['next']}" rel="next">Suivant</a>
+    </nav>
 </main>
 </body>
 </html>

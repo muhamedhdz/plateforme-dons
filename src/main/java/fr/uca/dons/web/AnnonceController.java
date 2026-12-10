@@ -4,11 +4,16 @@ import fr.uca.dons.domaine.EtatObjet;
 import fr.uca.dons.domaine.StatutAnnonce;
 import fr.uca.dons.securite.UtilisateurPrincipal;
 import fr.uca.dons.service.AnnonceVue;
+import fr.uca.dons.service.CriteresRecherche;
 import fr.uca.dons.service.ServiceAnnonce;
 import fr.uca.dons.service.ServiceAnnonce.Saisie;
+import fr.uca.dons.service.ServiceRechercheAnnonce;
 import java.util.Arrays;
-import org.springframework.hateoas.CollectionModel;
+import java.util.List;
+import org.springframework.beans.propertyeditors.CustomBooleanEditor;
+import org.springframework.beans.propertyeditors.CustomCollectionEditor;
 import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.RepresentationModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,6 +21,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.context.request.ServletWebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ExtendedServletRequestDataBinder;
 
 import static org.springframework.hateoas.MediaTypes.HAL_JSON_VALUE;
 import static org.springframework.http.MediaType.APPLICATION_FORM_URLENCODED_VALUE;
@@ -26,10 +32,12 @@ import static org.springframework.http.MediaType.TEXT_HTML_VALUE;
 @RequestMapping("/annonces")
 public class AnnonceController {
     private final ServiceAnnonce service;
+    private final ServiceRechercheAnnonce recherche;
     private final AssembleurAnnonce assembleur;
 
-    public AnnonceController(ServiceAnnonce service, AssembleurAnnonce assembleur) {
+    public AnnonceController(ServiceAnnonce service, ServiceRechercheAnnonce recherche, AssembleurAnnonce assembleur) {
         this.service = service;
+        this.recherche = recherche;
         this.assembleur = assembleur;
     }
 
@@ -41,26 +49,41 @@ public class AnnonceController {
         }
     }
 
+    @InitBinder("criteres")
+    void lierCriteres(ExtendedServletRequestDataBinder donnees) {
+        donnees.setDeclarativeBinding(true);
+        donnees.setHeaderPredicate(nom -> false);
+        donnees.registerCustomEditor(Boolean.class, new CustomBooleanEditor("true", "false", true));
+        // Chaque occurrence de motCle représente un seul mot-clé, même s’il contient une virgule.
+        donnees.registerCustomEditor(List.class, new CustomCollectionEditor(List.class));
+    }
+
     @GetMapping(produces = TEXT_HTML_VALUE)
-    public String liste(Model modele, ServletWebRequest requete, @AuthenticationPrincipal UtilisateurPrincipal courant) {
-        var liste = service.lister();
-        if (CacheAnnonces.listeInchangee(requete, liste, idDe(courant), true)) {
+    public String liste(@ModelAttribute("criteres") CriteresRecherche criteres, Model modele,
+                        ServletWebRequest requete, @AuthenticationPrincipal UtilisateurPrincipal courant) {
+        var liste = recherche.rechercher(criteres);
+        var liens = Liens.pagination(liste.annonces(), requete.getParameterMap());
+        if (CacheAnnonces.listeInchangee(requete, liste, liens.get("self"), idDe(courant), true)) {
             return null;
         }
-        modele.addAttribute("annonces", liste.annonces());
+        modele.addAttribute("annonces", liste.annonces().getContent());
+        modele.addAttribute("liens", liens);
+        modele.addAttribute("etats", EtatObjet.values());
+        modele.addAttribute("statuts", StatutAnnonce.values());
         return "annonces/liste";
     }
 
     @GetMapping(produces = {HAL_JSON_VALUE, APPLICATION_JSON_VALUE})
     @ResponseBody
-    public CollectionModel<EntityModel<AnnonceVue>> listeJson(ServletWebRequest requete,
+    public RepresentationModel<?> listeJson(@ModelAttribute("criteres") CriteresRecherche criteres, ServletWebRequest requete,
             @AuthenticationPrincipal UtilisateurPrincipal courant) {
-        var liste = service.lister();
+        var liste = recherche.rechercher(criteres);
+        var liens = Liens.pagination(liste.annonces(), requete.getParameterMap());
         Long utilisateurId = idDe(courant);
-        if (CacheAnnonces.listeInchangee(requete, liste, utilisateurId, false)) {
+        if (CacheAnnonces.listeInchangee(requete, liste, liens.get("self"), utilisateurId, false)) {
             return null;
         }
-        return assembleur.liste(liste.annonces(), utilisateurId);
+        return assembleur.liste(liste.annonces(), utilisateurId, liens);
     }
 
     @GetMapping(value = "/{id:[0-9]+}", produces = TEXT_HTML_VALUE)
