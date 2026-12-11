@@ -14,7 +14,7 @@ import org.springframework.web.context.request.ServletWebRequest;
 final class CacheAnnonces {
     private CacheAnnonces() {}
 
-    private static String etiquette(long id, long version, boolean html, boolean proprietaire) {
+    static String etiquette(long id, long version, boolean html, boolean proprietaire) {
         return "\"annonce-" + id + "-" + version + (html ? "-html" : "-json")
                 + (proprietaire ? "-donneur\"" : "-public\"");
     }
@@ -23,11 +23,26 @@ final class CacheAnnonces {
         if (condition == null) {
             return version -> true;
         }
-        List<ETag> etiquettes = ETag.parse(condition);
+        String nettoye = condition.strip();
+        if (nettoye.isEmpty()) {
+            return version -> false;
+        }
+        if ("*".equals(nettoye)) {
+            return version -> true;
+        }
+        List<ETag> etiquettes;
+        try {
+            etiquettes = ETag.parse(nettoye);
+        } catch (IllegalArgumentException e) {
+            return version -> false;
+        }
+        if (etiquettes.isEmpty()) {
+            return version -> false;
+        }
         return version -> {
             var courantes = List.of(etiquette(id, version, true, true), etiquette(id, version, true, false),
                     etiquette(id, version, false, true), etiquette(id, version, false, false));
-            return etiquettes.stream().anyMatch(e -> e.isWildcard() || courantes.contains(e.formattedTag()));
+            return etiquettes.stream().anyMatch(e -> !e.weak() && courantes.contains(e.formattedTag()));
         };
     }
 
@@ -45,13 +60,13 @@ final class CacheAnnonces {
         for (AnnonceVue annonce : liste.annonces()) {
             etat.append(etiquette(annonce.id(), annonce.version(), html, annonce.appartientA(utilisateurId)));
         }
-        String etag = DigestUtils.md5DigestAsHex(etat.toString().getBytes(StandardCharsets.UTF_8));
+        String etag = "\"" + DigestUtils.md5DigestAsHex(etat.toString().getBytes(StandardCharsets.UTF_8)) + "\"";
         return verifier(requete, etag, liste.dateModification(), utilisateurId);
     }
 
     private static boolean verifier(ServletWebRequest requete, String etag, Instant modification, Long utilisateurId) {
         requete.getResponse().setHeader(HttpHeaders.CACHE_CONTROL,
-                utilisateurId == null ? "public, max-age=60" : "no-cache");
+                utilisateurId == null ? "public, max-age=60" : "private, no-cache");
         return requete.checkNotModified(etag, modification.toEpochMilli());
     }
 }
