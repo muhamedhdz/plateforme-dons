@@ -72,7 +72,7 @@ class AnnonceControllerTest {
         appeler(get(chemin).accept(HAL).header(IF_MODIFIED_SINCE, publicJson.getHeader(LAST_MODIFIED)))
                 .andExpect(status().isNotModified());
         appeler(get(chemin).accept(HAL).header(AUTHORIZATION, donneur).header(IF_NONE_MATCH, etag))
-                .andExpect(status().isOk()).andExpect(header().string(CACHE_CONTROL, "no-cache"))
+                .andExpect(status().isOk()).andExpect(header().string(CACHE_CONTROL, "private, no-cache"))
                 .andExpect(jsonPath("$._links.delete.href", endsWith(chemin)));
 
         var liste = appeler(get("/annonces").accept(HAL)).andExpect(status().isOk())

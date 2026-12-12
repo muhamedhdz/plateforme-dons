@@ -43,7 +43,7 @@ class AnnonceHttpTest {
         var lecture = http.exchange(chemin, HttpMethod.GET, new HttpEntity<>(entetes), JsonNode.class);
         assertThat(lecture.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(lecture.getHeaders().getVary()).contains("Accept", "Cookie", "Authorization");
-        assertThat(lecture.getHeaders().getCacheControl()).isEqualTo("no-cache");
+        assertThat(lecture.getHeaders().getCacheControl()).isEqualTo("private, no-cache");
         assertThat(lecture.getHeaders().getLastModified()).isPositive();
         String version = lecture.getHeaders().getETag();
         assertThat(version).isNotBlank();
