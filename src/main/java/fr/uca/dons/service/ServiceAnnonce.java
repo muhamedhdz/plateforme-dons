@@ -55,6 +55,9 @@ public class ServiceAnnonce {
     public AnnonceVue modifier(Long id, Long utilisateurId, Saisie saisie, boolean partielle,
                                Predicate<Long> versionAcceptee) {
         Annonce annonce = pourEcriture(id, utilisateurId, versionAcceptee);
+        if (annonce.getLot() != null && saisie.statut() != null && saisie.statut() != annonce.getStatut()) {
+            throw new ConflitMetierException("Le statut de cette annonce dépend du lot.");
+        }
         renseigner(annonce, saisie, partielle);
         if (saisie.statut() != null) {
             annonce.setStatut(saisie.statut());
@@ -65,6 +68,9 @@ public class ServiceAnnonce {
 
     public void supprimer(Long id, Long utilisateurId, Predicate<Long> versionAcceptee) {
         Annonce annonce = pourEcriture(id, utilisateurId, versionAcceptee);
+        if (annonce.getLot() != null) {
+            throw new ConflitMetierException("Détachez cette annonce du lot avant de la supprimer.");
+        }
         annonces.retirerDesFavoris(id);
         annonces.retirerDesNotifications(id);
         annonces.detacherDesConversations(id);
@@ -131,7 +137,7 @@ public class ServiceAnnonce {
         annonce.setDateModification(horloge.instant().truncatedTo(ChronoUnit.MICROS));
     }
 
-    private static String texteRequis(String valeur, String champ, int maximum) {
+    static String texteRequis(String valeur, String champ, int maximum) {
         if (valeur == null || valeur.isBlank()) {
             throw new RequeteInvalideException(champ + " est obligatoire.");
         }
