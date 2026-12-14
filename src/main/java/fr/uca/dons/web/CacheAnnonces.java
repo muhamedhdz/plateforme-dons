@@ -64,7 +64,7 @@ final class CacheAnnonces {
         return verifier(requete, etag, liste.dateModification(), utilisateurId);
     }
 
-    private static boolean verifier(ServletWebRequest requete, String etag, Instant modification, Long utilisateurId) {
+    static boolean verifier(ServletWebRequest requete, String etag, Instant modification, Long utilisateurId) {
         requete.getResponse().setHeader(HttpHeaders.CACHE_CONTROL,
                 utilisateurId == null ? "public, max-age=60" : "private, no-cache");
         return requete.checkNotModified(etag, modification.toEpochMilli());

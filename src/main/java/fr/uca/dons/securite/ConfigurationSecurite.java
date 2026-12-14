@@ -44,6 +44,7 @@ public class ConfigurationSecurite {
                 .authorizeHttpRequests(a -> a.requestMatchers("/", "/inscription", "/connexion",
                         "/deconnexion", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/annonces", "/annonces/{id:[0-9]+}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/lots", "/lots/{id:[0-9]+}").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint((requete, reponse, cause) -> {
                     reponse.setStatus(HttpServletResponse.SC_UNAUTHORIZED);

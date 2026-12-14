@@ -18,12 +18,16 @@
         <dt>Mots-clés</dt><dd th:text="${#strings.listJoin(annonce.motsCles, ', ')}"></dd>
     </dl>
     <div th:if="${proprietaire}">
+        <a th:href="@{/lots}">Lots d’objets</a>
         <a th:href="@{/annonces/{id}/edition(id=${annonce.id})}">Modifier</a>
         <form method="post" th:action="@{/annonces/{id}(id=${annonce.id})}">
             <input type="hidden" name="_method" value="DELETE">
             <button type="submit">Supprimer</button>
         </form>
     </div>
+    <form method="post" th:action="@{/favoris/{id}(id=${annonce.id})}">
+        <button>Ajouter aux favoris</button>
+    </form>
 </main>
 </body>
 </html>

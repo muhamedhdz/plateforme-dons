@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Lots d’objets</title></head>
+<body>
+<main>
+    <h1>Lots d’objets</h1>
+    <p th:if="${lots.isEmpty()}">Aucun lot pour le moment.</p>
+    <article th:each="lot : ${lots}">
+        <h2><a th:href="@{/lots/{id}(id=${lot.id})}" th:text="${lot.titre}"></a></h2>
+        <ul><li th:each="annonce : ${lot.annonces}">
+            <a th:href="@{/annonces/{id}(id=${annonce.id})}" th:text="${annonce.titre}"></a>
+        </li></ul>
+    </article>
+    <form th:if="${connecte}" method="post" th:action="@{/lots}">
+        <h2>Créer un lot</h2>
+        <label>Titre <input name="titre" required maxlength="255"></label>
+        <label>Description <textarea name="description" required></textarea></label>
+        <label>Identifiants des annonces séparés par des virgules <input name="annonceIds" required></label>
+        <button>Créer le lot</button>
+    </form>
+</main>
+</body>
+</html>

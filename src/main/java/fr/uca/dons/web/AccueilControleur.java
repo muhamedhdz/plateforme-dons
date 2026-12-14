@@ -17,6 +17,7 @@ public class AccueilControleur {
     public RepresentationModel<?> index() {
         return new RepresentationModel<>().add(Liens.vers("self", "/"),
                 Liens.vers("inscription", "/inscription"), Liens.vers("connexion", "/connexion"),
-                Liens.vers("deconnexion", "/deconnexion"), Liens.vers("moi", "/moi"));
+                Liens.vers("deconnexion", "/deconnexion"), Liens.vers("moi", "/moi"),
+                Liens.vers("favoris", "/favoris"), Liens.vers("lots", "/lots"));
     }
 }

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Mes favoris</title></head>
+<body>
+<main>
+    <a th:href="@{/annonces}">Toutes les annonces</a>
+    <h1>Mes favoris</h1>
+    <p th:if="${annonces.isEmpty()}">Vous n’avez pas encore d’annonce favorite.</p>
+    <ul>
+        <li th:each="annonce : ${annonces}">
+            <a th:href="@{/annonces/{id}(id=${annonce.id})}" th:text="${annonce.titre}"></a>
+            <form method="post" th:action="@{/favoris/{id}(id=${annonce.id})}">
+                <input type="hidden" name="_method" value="DELETE">
+                <button>Retirer des favoris</button>
+            </form>
+        </li>
+    </ul>
+</main>
+</body>
+</html>

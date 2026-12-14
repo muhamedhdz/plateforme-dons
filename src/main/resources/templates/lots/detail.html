@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Détail du lot</title></head>
+<body>
+<main>
+    <a th:href="@{/lots}">Tous les lots</a>
+    <h1 th:text="${lot.titre}"></h1>
+    <p th:text="${lot.description}"></p>
+    <p>Statut du lot <span th:text="${lot.statut}"></span></p>
+    <ul><li th:each="annonce : ${lot.annonces}">
+        <a th:href="@{/annonces/{id}(id=${annonce.id})}" th:text="${annonce.titre}"></a>
+    </li></ul>
+    <div th:if="${proprietaire}">
+        <form th:if="${lot.statut.name() != 'DONNE'}" method="post" th:action="@{/lots/{id}(id=${lot.id})}">
+            <input type="hidden" name="_method" value="PATCH">
+            <label>Titre <input name="titre" required maxlength="255" th:value="${lot.titre}"></label>
+            <label>Description <textarea name="description" required th:text="${lot.description}"></textarea></label>
+            <label>Identifiants des annonces séparés par des virgules
+                <input name="annonceIds" required th:value="${#strings.listJoin(annonceIds, ',')}">
+            </label>
+            <label>Statut <select name="statut">
+                <option th:each="statut : ${statuts}" th:value="${statut}" th:text="${statut}"
+                        th:selected="${statut == lot.statut}"></option>
+            </select></label>
+            <button>Enregistrer</button>
+        </form>
+        <form method="post" th:action="@{/lots/{id}(id=${lot.id})}">
+            <input type="hidden" name="_method" value="DELETE">
+            <button>Supprimer le lot</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>
