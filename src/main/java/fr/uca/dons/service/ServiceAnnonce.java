@@ -12,6 +12,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,11 +22,19 @@ public class ServiceAnnonce {
     private final AnnonceRepository annonces;
     private final UtilisateurRepository utilisateurs;
     private final Clock horloge;
+    private final ServiceNotification notifications;
 
     public ServiceAnnonce(AnnonceRepository annonces, UtilisateurRepository utilisateurs, Clock horloge) {
+        this(annonces, utilisateurs, horloge, null);
+    }
+
+    @Autowired
+    public ServiceAnnonce(AnnonceRepository annonces, UtilisateurRepository utilisateurs, Clock horloge,
+                          ServiceNotification notifications) {
         this.annonces = annonces;
         this.utilisateurs = utilisateurs;
         this.horloge = horloge;
+        this.notifications = notifications;
     }
 
     public record Saisie(String titre, String description, EtatObjet etatObjet, String zoneGeographique,
@@ -49,7 +58,11 @@ public class ServiceAnnonce {
         annonce.setDonneur(utilisateurs.getReferenceById(utilisateurId));
         annonce.setDatePublication(annonce.getDateModification());
         annonce.setStatut(StatutAnnonce.DISPONIBLE);
-        return AnnonceVue.depuis(annonces.saveAndFlush(annonce));
+        Annonce enregistree = annonces.saveAndFlush(annonce);
+        if (notifications != null) {
+            notifications.notifierNouvelleAnnonce(enregistree);
+        }
+        return AnnonceVue.depuis(enregistree);
     }
 
     public AnnonceVue modifier(Long id, Long utilisateurId, Saisie saisie, boolean partielle,
