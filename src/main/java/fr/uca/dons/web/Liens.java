@@ -1,5 +1,6 @@
 package fr.uca.dons.web;
 
+import fr.uca.dons.service.RechercheSauvegardeeVue;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
@@ -10,6 +11,7 @@ import org.springframework.hateoas.Link;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.util.UriUtils;
 
 final class Liens {
@@ -51,5 +53,28 @@ final class Liens {
         }
         liens.put("last", base.replaceQueryParam("page", derniere).build(true).toUriString());
         return liens;
+    }
+
+    static String urlExecutionRecherche(RechercheSauvegardeeVue recherche) {
+        var uri = ServletUriComponentsBuilder.fromCurrentContextPath().path("/annonces");
+        ajouterParametre(uri, "q", recherche.texte());
+        ajouterParametre(uri, "zone", recherche.zoneGeographique());
+        if (recherche.etatObjet() != null) {
+            ajouterParametre(uri, "etat", recherche.etatObjet().name());
+        }
+        ajouterParametre(uri, "motCle", recherche.motCle());
+        if (recherche.mainPropre() != null) {
+            uri.queryParam("mainPropre", recherche.mainPropre());
+        }
+        if (recherche.envoiPossible() != null) {
+            uri.queryParam("envoiPossible", recherche.envoiPossible());
+        }
+        return uri.build(true).toUriString();
+    }
+
+    private static void ajouterParametre(UriComponentsBuilder uri, String nom, String valeur) {
+        if (valeur != null && !valeur.isBlank()) {
+            uri.queryParam(nom, UriUtils.encode(valeur, StandardCharsets.UTF_8));
+        }
     }
 }

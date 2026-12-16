@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Mes notifications</title></head>
+<body>
+<main>
+    <nav>
+        <a th:href="@{/}">Accueil</a>
+        <a th:href="@{/recherches}">Mes recherches</a>
+        <a th:href="@{/notifications}">Toutes</a>
+        <a th:href="@{/notifications(nonLues=true)}">Non lues uniquement</a>
+    </nav>
+    <h1>Mes notifications</h1>
+    <p th:if="${notifications.isEmpty()}">Aucune notification pour le moment.</p>
+    <ul>
+        <li th:each="notification : ${notifications}">
+            <span th:text="${notification.message}"></span>
+            <a th:href="@{/annonces/{id}(id=${notification.annonceId})}" th:text="${notification.annonceTitre}"></a>
+            <a th:href="@{/recherches/{id}(id=${notification.rechercheId})}" th:text="${notification.rechercheNom}"></a>
+            <span th:text="${notification.lue ? 'Lue' : 'Non lue'}"></span>
+            <form th:if="${!notification.lue}" method="post" th:action="@{/notifications/{id}(id=${notification.id})}">
+                <input type="hidden" name="_method" value="PATCH">
+                <button>Marquer comme lue</button>
+            </form>
+        </li>
+    </ul>
+</main>
+</body>
+</html>
