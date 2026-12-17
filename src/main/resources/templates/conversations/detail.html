@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Conversation</title></head>
+<body>
+<main>
+    <nav>
+        <a th:href="@{/conversations}">Mes conversations</a>
+        <a th:if="${conversation.annonceId != null}"
+           th:href="@{/annonces/{id}(id=${conversation.annonceId})}"
+           th:text="${conversation.annonceTitre}"></a>
+        <a th:if="${conversation.lotId != null}"
+           th:href="@{/lots/{id}(id=${conversation.lotId})}"
+           th:text="${conversation.lotTitre}"></a>
+    </nav>
+    <h1>
+        <span th:if="${conversation.annonceId != null}" th:text="${conversation.annonceTitre}"></span>
+        <span th:if="${conversation.annonceId == null and conversation.lotId != null}" th:text="${conversation.lotTitre}"></span>
+        <span th:if="${conversation.annonceId == null and conversation.lotId == null}">Objet supprimé</span>
+    </h1>
+    <p>
+        Donneur : <span th:text="${conversation.donneurNom}"></span> —
+        Demandeur : <span th:text="${conversation.demandeurNom}"></span>
+    </p>
+    <section>
+        <h2>Messages</h2>
+        <p th:if="${conversation.messages.isEmpty()}">Aucun message pour le moment.</p>
+        <ol th:unless="${conversation.messages.isEmpty()}">
+            <li th:each="message : ${conversation.messages}">
+                <strong th:text="${message.auteurNom}"></strong>
+                (<span th:text="${message.dateEnvoi}"></span>) :
+                <span th:text="${message.contenu}"></span>
+            </li>
+        </ol>
+    </section>
+    <form method="post" th:action="@{/conversations/{id}/messages(id=${conversation.id})}">
+        <label>Nouveau message <textarea name="contenu" required maxlength="2000"></textarea></label>
+        <button>Envoyer</button>
+    </form>
+</main>
+</body>
+</html>
