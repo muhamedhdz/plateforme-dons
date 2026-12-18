@@ -35,6 +35,11 @@ public class ServiceFavori {
                 .map(f -> AnnonceVue.depuis(f.getAnnonce())).toList();
     }
 
+    @Transactional(readOnly = true)
+    public boolean estFavori(Long utilisateurId, Long annonceId) {
+        return favoris.existsById(new FavoriId(utilisateurId, annonceId));
+    }
+
     public void ajouter(Long utilisateurId, Long annonceId) {
         var annonce = annonces.findPourModificationById(annonceId)
                 .orElseThrow(() -> new RessourceIntrouvableException("Annonce introuvable."));
@@ -44,12 +49,15 @@ public class ServiceFavori {
             favori.setUtilisateur(utilisateurs.getReferenceById(utilisateurId));
             favori.setDateAjout(horloge.instant());
             entites.persist(favori);
+            utilisateurs.personnalisationModifiee(utilisateurId, favori.getDateAjout());
         }
     }
 
     public void retirer(Long utilisateurId, Long annonceId) {
-        if (annonces.findPourModificationById(annonceId).isPresent()) {
-            favoris.deleteById(new FavoriId(utilisateurId, annonceId));
+        var id = new FavoriId(utilisateurId, annonceId);
+        if (annonces.findPourModificationById(annonceId).isPresent() && favoris.existsById(id)) {
+            favoris.deleteById(id);
+            utilisateurs.personnalisationModifiee(utilisateurId, horloge.instant());
         }
     }
 }

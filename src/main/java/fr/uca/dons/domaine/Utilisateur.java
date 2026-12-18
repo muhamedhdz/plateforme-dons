@@ -26,6 +26,9 @@ public class Utilisateur {
     @Column(nullable = false)
     private Instant dateCreation;
 
+    /** Dernier changement des favoris ou des notifications non lues (mis à jour par requête groupée). */
+    private Instant datePersonnalisation;
+
     @Version
     @Column(nullable = false)
     private Long version;

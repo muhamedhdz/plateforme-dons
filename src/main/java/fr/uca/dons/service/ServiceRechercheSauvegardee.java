@@ -5,9 +5,13 @@ import fr.uca.dons.depot.RechercheSauvegardeeRepository;
 import fr.uca.dons.depot.UtilisateurRepository;
 import fr.uca.dons.domaine.EtatObjet;
 import fr.uca.dons.domaine.RechercheSauvegardee;
+import fr.uca.dons.domaine.StatutAnnonce;
 import java.time.Clock;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,8 +33,13 @@ public class ServiceRechercheSauvegardee {
         this.horloge = horloge;
     }
 
+    /**
+     * {@code motCle} (un mot) et {@code motsCles} (plusieurs) se cumulent ; le statut reproduit celui filtré dans
+     * /annonces, de sorte qu’une recherche sauvegardée conserve tous les critères actifs.
+     */
     public record Saisie(String nom, String texte, String zoneGeographique, EtatObjet etatObjet,
-                         String motCle, Boolean mainPropre, Boolean envoiPossible, Boolean notificationsActives) {}
+                         String motCle, Boolean mainPropre, Boolean envoiPossible, Boolean notificationsActives,
+                         List<String> motsCles, StatutAnnonce statut) {}
 
     @Transactional(readOnly = true)
     public List<RechercheSauvegardeeVue> lister(Long utilisateurId) {
@@ -53,7 +62,8 @@ public class ServiceRechercheSauvegardee {
         recherche.setTexte(texteOptionnel(saisie.texte(), "Le texte", 255));
         recherche.setZoneGeographique(texteOptionnel(saisie.zoneGeographique(), "La zone géographique", 255));
         recherche.setEtatObjet(saisie.etatObjet());
-        recherche.setMotCle(texteOptionnel(saisie.motCle(), "Le mot-clé", 255));
+        recherche.setMotsCles(motsCles(saisie));
+        recherche.setStatut(saisie.statut());
         recherche.setMainPropre(saisie.mainPropre());
         recherche.setEnvoiPossible(saisie.envoiPossible());
         recherche.setNotificationsActives(saisie.notificationsActives() == null || saisie.notificationsActives());
@@ -62,12 +72,12 @@ public class ServiceRechercheSauvegardee {
     }
 
     public RechercheSauvegardeeVue modifier(Long id, Long utilisateurId, Saisie saisie) {
-        return modifier(id, utilisateurId, saisie, false, false, false);
+        return modifier(id, utilisateurId, saisie, false, false, false, false);
     }
 
     public RechercheSauvegardeeVue modifier(Long id, Long utilisateurId, Saisie saisie,
                                             boolean effacerEtatObjet, boolean effacerMainPropre,
-                                            boolean effacerEnvoiPossible) {
+                                            boolean effacerEnvoiPossible, boolean effacerStatut) {
         RechercheSauvegardee recherche = pourUtilisateur(id, utilisateurId);
         if (saisie != null) {
             if (saisie.nom() != null) {
@@ -82,8 +92,11 @@ public class ServiceRechercheSauvegardee {
             if (saisie.etatObjet() != null || effacerEtatObjet) {
                 recherche.setEtatObjet(saisie.etatObjet());
             }
-            if (saisie.motCle() != null) {
-                recherche.setMotCle(texteOptionnel(saisie.motCle(), "Le mot-clé", 255));
+            if (saisie.motCle() != null || saisie.motsCles() != null) {
+                recherche.setMotsCles(motsCles(saisie));
+            }
+            if (saisie.statut() != null || effacerStatut) {
+                recherche.setStatut(saisie.statut());
             }
             if (saisie.mainPropre() != null || effacerMainPropre) {
                 recherche.setMainPropre(saisie.mainPropre());
@@ -103,6 +116,26 @@ public class ServiceRechercheSauvegardee {
         RechercheSauvegardee recherche = pourUtilisateur(id, utilisateurId);
         notifications.supprimerParRechercheId(id);
         recherches.delete(recherche);
+        utilisateurs.personnalisationModifiee(utilisateurId, horloge.instant());
+    }
+
+    /** Mots-clés distincts sans tenir compte de la casse, comme les critères de /annonces. */
+    private static List<String> motsCles(Saisie saisie) {
+        var mots = new ArrayList<String>();
+        if (saisie.motsCles() != null) {
+            mots.addAll(saisie.motsCles());
+        }
+        if (saisie.motCle() != null) {
+            mots.add(saisie.motCle());
+        }
+        var uniques = new LinkedHashMap<String, String>();
+        for (String saisi : mots) {
+            String mot = texteOptionnel(saisi, "Le mot-clé", 255);
+            if (mot != null) {
+                uniques.putIfAbsent(mot.toLowerCase(Locale.ROOT), mot);
+            }
+        }
+        return List.copyOf(uniques.values());
     }
 
     private RechercheSauvegardee pourUtilisateur(Long id, Long utilisateurId) {

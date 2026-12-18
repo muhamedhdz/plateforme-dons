@@ -85,6 +85,7 @@ public class ServiceAnnonce {
             throw new ConflitMetierException("Détachez cette annonce du lot avant de la supprimer.");
         }
         annonces.retirerDesFavoris(id);
+        utilisateurs.personnalisationModifieePourAnnonce(id, horloge.instant());
         annonces.retirerDesNotifications(id);
         annonces.detacherDesConversations(id);
         annonces.delete(annonce);

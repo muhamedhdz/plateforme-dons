@@ -10,6 +10,7 @@ import fr.uca.dons.service.ServiceAnnonce.Saisie;
 import fr.uca.dons.service.ServiceRechercheAnnonce;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Predicate;
 import org.springframework.beans.propertyeditors.CustomBooleanEditor;
 import org.springframework.beans.propertyeditors.CustomCollectionEditor;
 import org.springframework.hateoas.EntityModel;
@@ -34,11 +35,14 @@ public class AnnonceController {
     private final ServiceAnnonce service;
     private final ServiceRechercheAnnonce recherche;
     private final AssembleurAnnonce assembleur;
+    private final Navigation navigation;
 
-    public AnnonceController(ServiceAnnonce service, ServiceRechercheAnnonce recherche, AssembleurAnnonce assembleur) {
+    public AnnonceController(ServiceAnnonce service, ServiceRechercheAnnonce recherche, AssembleurAnnonce assembleur,
+                             Navigation navigation) {
         this.service = service;
         this.recherche = recherche;
         this.assembleur = assembleur;
+        this.navigation = navigation;
     }
 
     public record Formulaire(String titre, String description, EtatObjet etatObjet, String zoneGeographique,
@@ -63,9 +67,18 @@ public class AnnonceController {
                         ServletWebRequest requete, @AuthenticationPrincipal UtilisateurPrincipal courant) {
         var liste = recherche.rechercher(criteres);
         var liens = Liens.pagination(liste.annonces(), requete.getParameterMap());
-        if (CacheAnnonces.listeInchangee(requete, liste, liens.get("self"), idDe(courant), true)) {
+        var entete = navigation.etat(courant);
+        var personnalisation = courant == null ? null : CacheAnnonces.Personnalisation.de(courant.id(), entete);
+        if (CacheAnnonces.listeInchangee(requete, liste, liens.get("self"), idDe(courant), true, personnalisation)) {
             return null;
         }
+        // Le statut est un filtre dès qu’il est demandé explicitement (sinon DISPONIBLE par défaut, non sauvegardé).
+        String statut = requete.getParameter("statut");
+        StatutAnnonce statutFiltre = statut == null || statut.isBlank() ? null : criteres.statut();
+        modele.addAttribute(Navigation.ATTRIBUT, entete);
+        modele.addAttribute("statutFiltre", statutFiltre);
+        modele.addAttribute("sauvegardable", courant != null && (statutFiltre != null || filtresActifs(criteres)));
+        modele.addAttribute("nomRecherche", nomSuggere(criteres));
         modele.addAttribute("annonces", liste.annonces().getContent());
         modele.addAttribute("liens", liens);
         modele.addAttribute("etats", EtatObjet.values());
@@ -90,11 +103,20 @@ public class AnnonceController {
     public String detail(@PathVariable Long id, Model modele, ServletWebRequest requete,
                          @AuthenticationPrincipal UtilisateurPrincipal courant) {
         AnnonceVue annonce = service.consulter(id);
-        if (CacheAnnonces.detailInchange(requete, annonce, idDe(courant), true)) {
+        boolean proprietaire = annonce.appartientA(idDe(courant));
+        var contexte = navigation.etatPourAnnonce(courant, id, proprietaire);
+        var entete = contexte.entete();
+        boolean favori = contexte.favori();
+        var personnalisation = courant == null ? null
+                : CacheAnnonces.Personnalisation.de(courant.id(), entete, favori);
+        if (CacheAnnonces.detailInchange(requete, annonce, idDe(courant), true, personnalisation)) {
             return null;
         }
+        modele.addAttribute(Navigation.ATTRIBUT, entete);
         modele.addAttribute("annonce", annonce);
-        modele.addAttribute("proprietaire", annonce.appartientA(idDe(courant)));
+        modele.addAttribute("proprietaire", proprietaire);
+        modele.addAttribute("connecte", courant != null);
+        modele.addAttribute("favori", favori);
         return "annonces/detail";
     }
 
@@ -153,25 +175,48 @@ public class AnnonceController {
 
     private AnnonceVue modifier(Long id, Saisie saisie, UtilisateurPrincipal courant, ServletWebRequest requete) {
         return service.modifier(id, courant.id(), saisie, "PATCH".equals(requete.getRequest().getMethod()),
-                CacheAnnonces.versionsAcceptees(id, requete.getHeader("If-Match")));
+                condition(id, requete.getHeader("If-Match"), courant));
     }
 
     @DeleteMapping(value = "/{id}", produces = {HAL_JSON_VALUE, APPLICATION_JSON_VALUE})
     public ResponseEntity<Void> supprimerJson(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal courant,
             @RequestHeader(value = "If-Match", required = false) String condition) {
-        service.supprimer(id, courant.id(), CacheAnnonces.versionsAcceptees(id, condition));
+        service.supprimer(id, courant.id(), condition(id, condition, courant));
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping(value = "/{id}", produces = TEXT_HTML_VALUE)
     public ResponseEntity<Void> supprimer(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal courant,
             @RequestHeader(value = "If-Match", required = false) String condition) {
-        service.supprimer(id, courant.id(), CacheAnnonces.versionsAcceptees(id, condition));
+        service.supprimer(id, courant.id(), condition(id, condition, courant));
         return rediriger("/annonces");
+    }
+
+    private Predicate<Long> condition(Long id, String ifMatch, UtilisateurPrincipal courant) {
+        var personnalisation = courant != null && ifMatch != null && ifMatch.contains("~")
+                ? CacheAnnonces.Personnalisation.de(courant.id(), navigation.etat(courant), false)
+                : null;
+        return CacheAnnonces.versionsAcceptees(id, ifMatch, personnalisation);
     }
 
     private static Long idDe(UtilisateurPrincipal courant) {
         return courant == null ? null : courant.id();
+    }
+
+    /** Filtres de contenu actifs ; le tri et la pagination n’en sont pas. */
+    private static boolean filtresActifs(CriteresRecherche criteres) {
+        return !criteres.q().isBlank() || !criteres.zone().isBlank() || criteres.etat() != null
+                || !criteres.motCle().isEmpty() || criteres.mainPropre() != null || criteres.envoiPossible() != null;
+    }
+
+    private static String nomSuggere(CriteresRecherche criteres) {
+        if (!criteres.q().isBlank()) {
+            return criteres.q();
+        }
+        if (!criteres.motCle().isEmpty()) {
+            return criteres.motCle().getFirst();
+        }
+        return criteres.zone().isBlank() ? "Ma recherche" : criteres.zone();
     }
 
     private static ResponseEntity<Void> rediriger(String chemin) {

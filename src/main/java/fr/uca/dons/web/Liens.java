@@ -62,7 +62,10 @@ final class Liens {
         if (recherche.etatObjet() != null) {
             ajouterParametre(uri, "etat", recherche.etatObjet().name());
         }
-        ajouterParametre(uri, "motCle", recherche.motCle());
+        recherche.motsCles().forEach(mot -> ajouterParametre(uri, "motCle", mot));
+        if (recherche.statut() != null) {
+            uri.queryParam("statut", recherche.statut().name());
+        }
         if (recherche.mainPropre() != null) {
             uri.queryParam("mainPropre", recherche.mainPropre());
         }

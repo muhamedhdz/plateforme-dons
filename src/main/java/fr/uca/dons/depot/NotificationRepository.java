@@ -18,6 +18,8 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @EntityGraph(attributePaths = {"annonce", "recherche"})
     Optional<Notification> findWithDetailsById(Long id);
 
+    long countByUtilisateurIdAndLueFalse(Long utilisateurId);
+
     @Modifying
     @Query("delete from Notification n where n.recherche.id = :rechercheId")
     void supprimerParRechercheId(Long rechercheId);

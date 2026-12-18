@@ -2,6 +2,7 @@ package fr.uca.dons.web;
 
 import fr.uca.dons.service.*;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolationException;
 import java.util.Locale;
 import org.springframework.http.HttpStatus;
@@ -11,15 +12,18 @@ import org.springframework.validation.BindException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
-import org.thymeleaf.context.Context;
+import org.thymeleaf.context.WebContext;
 import org.thymeleaf.spring6.SpringTemplateEngine;
+import org.thymeleaf.web.servlet.JakartaServletWebApplication;
 
 @ControllerAdvice
 public class GestionnaireErreurs {
     private final SpringTemplateEngine vues;
+    private final Navigation navigation;
 
-    public GestionnaireErreurs(SpringTemplateEngine vues) {
+    public GestionnaireErreurs(SpringTemplateEngine vues, Navigation navigation) {
         this.vues = vues;
+        this.navigation = navigation;
     }
 
     public record Erreur(int statut, String message) {
@@ -35,10 +39,14 @@ public class GestionnaireErreurs {
 
     @ExceptionHandler(value = {ExceptionMetier.class, BindException.class, ConstraintViolationException.class,
             HandlerMethodValidationException.class, HttpMessageNotReadableException.class}, produces = "text/html")
-    public ResponseEntity<String> html(Exception exception, HttpServletRequest requete) {
+    public ResponseEntity<String> html(Exception exception, HttpServletRequest requete, HttpServletResponse reponse) {
         Erreur erreur = traduire(exception);
-        Context contexte = new Context(Locale.FRENCH);
+        // Contexte web : les liens @{...} du gabarit commun suivent le chemin de contexte (et X-Forwarded-Prefix).
+        var echange = JakartaServletWebApplication.buildApplication(requete.getServletContext())
+                .buildExchange(requete, reponse);
+        WebContext contexte = new WebContext(echange, Locale.FRENCH);
         contexte.setVariable("erreur", erreur);
+        contexte.setVariable(Navigation.ATTRIBUT, navigation.etatCourant());
         String chemin = requete.getRequestURI().substring(requete.getContextPath().length());
         String vue = switch (chemin) {
             case "/connexion" -> "connexion";

@@ -1,6 +1,8 @@
 package fr.uca.dons.domaine;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -10,8 +12,11 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Version;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -37,7 +42,16 @@ public class RechercheSauvegardee {
     @Column(length = 32)
     private EtatObjet etatObjet;
 
-    private String motCle;
+    @ElementCollection
+    @CollectionTable(name = "recherche_sauvegardee_mot_cle", joinColumns = @JoinColumn(name = "recherche_id"))
+    @OrderColumn(name = "rang")
+    @Column(name = "mot_cle", nullable = false)
+    private List<String> motsCles = new ArrayList<>();
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 32)
+    private StatutAnnonce statut;
 
     private Boolean mainPropre;
 
@@ -97,12 +111,30 @@ public class RechercheSauvegardee {
         this.etatObjet = etatObjet;
     }
 
+    /** Premier mot-clé (compatibilité avec le champ unique d’origine). */
     public String getMotCle() {
-        return motCle;
+        return motsCles.isEmpty() ? null : motsCles.getFirst();
     }
 
     public void setMotCle(String motCle) {
-        this.motCle = motCle;
+        setMotsCles(motCle == null ? List.of() : List.of(motCle));
+    }
+
+    public List<String> getMotsCles() {
+        return motsCles;
+    }
+
+    public void setMotsCles(List<String> motsCles) {
+        this.motsCles.clear();
+        this.motsCles.addAll(motsCles);
+    }
+
+    public StatutAnnonce getStatut() {
+        return statut;
+    }
+
+    public void setStatut(StatutAnnonce statut) {
+        this.statut = statut;
     }
 
     public Boolean getMainPropre() {

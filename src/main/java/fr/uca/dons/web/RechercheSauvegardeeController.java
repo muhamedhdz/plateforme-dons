@@ -1,6 +1,7 @@
 package fr.uca.dons.web;
 
 import fr.uca.dons.domaine.EtatObjet;
+import fr.uca.dons.domaine.StatutAnnonce;
 import fr.uca.dons.securite.UtilisateurPrincipal;
 import fr.uca.dons.service.RechercheSauvegardeeVue;
 import fr.uca.dons.service.ServiceRechercheSauvegardee;
@@ -8,6 +9,7 @@ import fr.uca.dons.service.ServiceRechercheSauvegardee.Saisie;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.propertyeditors.CustomCollectionEditor;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.LinkRelation;
@@ -17,6 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 
 import static org.springframework.hateoas.MediaTypes.HAL_JSON_VALUE;
@@ -29,6 +32,12 @@ public class RechercheSauvegardeeController {
 
     public RechercheSauvegardeeController(ServiceRechercheSauvegardee recherches) {
         this.recherches = recherches;
+    }
+
+    /** Chaque champ motsCles porte un seul mot-clé, même s’il contient une virgule. */
+    @InitBinder
+    void lier(WebDataBinder donnees) {
+        donnees.registerCustomEditor(List.class, new CustomCollectionEditor(List.class));
     }
 
     @GetMapping(produces = TEXT_HTML_VALUE)
@@ -91,7 +100,8 @@ public class RechercheSauvegardeeController {
         recherches.modifier(id, courant.id(), saisie,
                 estVide(parametres, "etatObjet"),
                 estVide(parametres, "mainPropre"),
-                estVide(parametres, "envoiPossible"));
+                estVide(parametres, "envoiPossible"),
+                estVide(parametres, "statut"));
         return Liens.rediriger("/recherches");
     }
 
@@ -121,6 +131,7 @@ public class RechercheSauvegardeeController {
         modele.addAttribute("recherches", liste);
         modele.addAttribute("liensExecuter", liensExecuter);
         modele.addAttribute("etats", EtatObjet.values());
+        modele.addAttribute("statuts", StatutAnnonce.values());
         modele.addAttribute("detail", detail);
     }
 

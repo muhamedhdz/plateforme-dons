@@ -2,8 +2,10 @@ package fr.uca.dons.web;
 
 import fr.uca.dons.domaine.StatutLot;
 import fr.uca.dons.securite.UtilisateurPrincipal;
+import fr.uca.dons.service.LotVue;
 import fr.uca.dons.service.ServiceLot;
 import fr.uca.dons.service.ServiceLot.Saisie;
+import java.util.function.Predicate;
 import org.springframework.hateoas.LinkRelation;
 import org.springframework.hateoas.RepresentationModel;
 import org.springframework.hateoas.mediatype.hal.HalModelBuilder;
@@ -22,10 +24,12 @@ import static org.springframework.http.MediaType.*;
 public class LotController {
     private final ServiceLot lots;
     private final AssembleurLot assembleur;
+    private final Navigation navigation;
 
-    public LotController(ServiceLot lots, AssembleurLot assembleur) {
+    public LotController(ServiceLot lots, AssembleurLot assembleur, Navigation navigation) {
         this.lots = lots;
         this.assembleur = assembleur;
+        this.navigation = navigation;
     }
 
     @GetMapping(produces = TEXT_HTML_VALUE)
@@ -47,11 +51,15 @@ public class LotController {
     public String detail(@PathVariable Long id, Model modele, ServletWebRequest requete,
                          @AuthenticationPrincipal UtilisateurPrincipal courant) {
         var lot = lots.consulter(id);
-        if (CacheLots.inchange(requete, lot, idDe(courant), true)) {
+        var entete = navigation.etat(courant);
+        var personnalisation = courant == null ? null : CacheAnnonces.Personnalisation.de(courant.id(), entete);
+        if (CacheLots.inchange(requete, lot, idDe(courant), true, personnalisation)) {
             return null;
         }
+        modele.addAttribute(Navigation.ATTRIBUT, entete);
         modele.addAttribute("lot", lot);
         modele.addAttribute("proprietaire", lot.donneurId().equals(idDe(courant)));
+        modele.addAttribute("connecte", courant != null);
         modele.addAttribute("annonceIds", lot.annonces().stream().map(a -> a.id()).toList());
         modele.addAttribute("statuts", StatutLot.values());
         return "lots/detail";
@@ -81,28 +89,35 @@ public class LotController {
     @ResponseBody
     public RepresentationModel<?> modifierJson(@PathVariable Long id, @RequestBody Saisie saisie,
             @AuthenticationPrincipal UtilisateurPrincipal courant, @RequestHeader(value = "If-Match", required = false) String condition) {
-        return assembleur.detail(lots.modifier(id, courant.id(), saisie, CacheLots.versionsAcceptees(condition)), courant.id());
+        return assembleur.detail(lots.modifier(id, courant.id(), saisie, condition(condition, courant)), courant.id());
     }
 
     @PatchMapping(value = "/{id}", consumes = APPLICATION_FORM_URLENCODED_VALUE, produces = TEXT_HTML_VALUE)
     public ResponseEntity<Void> modifier(@PathVariable Long id, @ModelAttribute Saisie saisie,
             @AuthenticationPrincipal UtilisateurPrincipal courant, @RequestHeader(value = "If-Match", required = false) String condition) {
-        lots.modifier(id, courant.id(), saisie, CacheLots.versionsAcceptees(condition));
+        lots.modifier(id, courant.id(), saisie, condition(condition, courant));
         return Liens.rediriger("/lots/" + id);
     }
 
     @DeleteMapping(value = "/{id}", produces = {HAL_JSON_VALUE, APPLICATION_JSON_VALUE})
     public ResponseEntity<Void> supprimerJson(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal courant,
             @RequestHeader(value = "If-Match", required = false) String condition) {
-        lots.supprimer(id, courant.id(), CacheLots.versionsAcceptees(condition));
+        lots.supprimer(id, courant.id(), condition(condition, courant));
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping(value = "/{id}", produces = TEXT_HTML_VALUE)
     public ResponseEntity<Void> supprimer(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal courant,
             @RequestHeader(value = "If-Match", required = false) String condition) {
-        lots.supprimer(id, courant.id(), CacheLots.versionsAcceptees(condition));
+        lots.supprimer(id, courant.id(), condition(condition, courant));
         return Liens.rediriger("/lots");
+    }
+
+    private Predicate<LotVue> condition(String ifMatch, UtilisateurPrincipal courant) {
+        var personnalisation = courant != null && ifMatch != null && ifMatch.contains("~")
+                ? CacheAnnonces.Personnalisation.de(courant.id(), navigation.etat(courant))
+                : null;
+        return CacheLots.versionsAcceptees(ifMatch, personnalisation);
     }
 
     private static Long idDe(UtilisateurPrincipal courant) {
