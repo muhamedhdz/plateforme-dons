@@ -117,6 +117,14 @@ class AuthentificationTest {
         appeler(get("/").accept(APPLICATION_JSON)
                 .header("X-Forwarded-Proto", "https").header("X-Forwarded-Host", "dons.example.org")
                 .header("X-Forwarded-Prefix", "/partage")).andExpect(status().isOk())
+                .andExpect(jsonPath("$._links.annonces.href").value("https://dons.example.org/partage/annonces"))
+                .andExpect(jsonPath("$._links.moi").doesNotExist());
+        var cookie = appeler(envoyer("/inscription",
+                Map.of("nom", "Nora", "email", "nora@example.org", "motDePasse", "mot de passe")))
+                .andExpect(status().isCreated()).andReturn().getResponse().getCookie("DONS_TOKEN");
+        appeler(get("/").accept(APPLICATION_JSON).cookie(cookie)
+                .header("X-Forwarded-Proto", "https").header("X-Forwarded-Host", "dons.example.org")
+                .header("X-Forwarded-Prefix", "/partage")).andExpect(status().isOk())
                 .andExpect(jsonPath("$._links.moi.href").value("https://dons.example.org/partage/moi"));
     }
 

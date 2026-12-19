@@ -28,7 +28,9 @@ class AuthentificationHttpTest {
         entetes.set("X-Forwarded-Prefix", "/partage");
         var accueil = http.exchange("/", HttpMethod.GET, new HttpEntity<>(entetes), JsonNode.class);
         assertThat(accueil.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(accueil.getBody().at("/_links/moi/href").asText()).isEqualTo("https://dons.example.org/partage/moi");
+        assertThat(accueil.getBody().at("/_links/annonces/href").asText())
+                .isEqualTo("https://dons.example.org/partage/annonces");
+        assertThat(accueil.getBody().at("/_links/moi").isMissingNode()).isTrue();
 
         entetes.setContentType(MediaType.APPLICATION_JSON);
         var demande = Map.of("nom", "Camille", "email", "camille@example.org", "motDePasse", "mot de passe");
@@ -38,6 +40,10 @@ class AuthentificationHttpTest {
         var cookies = creation.getHeaders().get(HttpHeaders.SET_COOKIE);
         assertThat(cookies).singleElement().asString().startsWith("DONS_TOKEN=").contains("HttpOnly", "SameSite=Lax", "Path=/");
         entetes.set(HttpHeaders.COOKIE, cookies.getFirst().split(";", 2)[0]);
+        var accueilConnecte = http.exchange("/", HttpMethod.GET, new HttpEntity<>(entetes), JsonNode.class);
+        assertThat(accueilConnecte.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(accueilConnecte.getBody().at("/_links/moi/href").asText())
+                .isEqualTo("https://dons.example.org/partage/moi");
         var profil = http.exchange("/moi", HttpMethod.GET, new HttpEntity<>(entetes), JsonNode.class);
         assertThat(profil.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(profil.getBody().path("email").asText()).isEqualTo("camille@example.org");

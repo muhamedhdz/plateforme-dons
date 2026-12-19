@@ -1,6 +1,8 @@
 package fr.uca.dons.service;
 
 import jakarta.persistence.EntityManager;
+import java.util.List;
+import java.util.UUID;
 import org.hibernate.BaseSessionEventListener;
 import org.hibernate.Session;
 import org.junit.jupiter.api.Test;
@@ -16,6 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Sql("/recherche-annonces.sql")
 class RequetesRechercheAnnonceTest {
     @Autowired ServiceRechercheAnnonce service;
+    @Autowired ServiceRechercheSauvegardee recherches;
+    @Autowired ServiceAuthentification comptes;
     @Autowired EntityManager entites;
 
     private static class CompteurSql extends BaseSessionEventListener {
@@ -35,6 +39,35 @@ class RequetesRechercheAnnonceTest {
         int grandePage = mesurer(3, compteur);
         assertThat(petitePage).isPositive();
         assertThat(grandePage).isEqualTo(petitePage);
+    }
+
+    @Test
+    void listerLesRecherchesSauvegardeesChargeLesMotsClesEnNombreConstantDeRequetes() {
+        Long utilisateur = comptes.inscrire("Milo", UUID.randomUUID() + "@example.org", "mot de passe").id();
+        recherches.creer(utilisateur, new ServiceRechercheSauvegardee.Saisie("R1", null, null, null, null, null, null,
+                true, List.of("velo", "urbain"), null));
+        var compteur = new CompteurSql();
+        entites.unwrap(Session.class).addEventListeners(compteur);
+        int uneRecherche = mesurerRecherches(utilisateur, 1, compteur);
+
+        recherches.creer(utilisateur, new ServiceRechercheSauvegardee.Saisie("R2", null, null, null, null, null, null,
+                true, List.of("sport", "ville"), null));
+        recherches.creer(utilisateur, new ServiceRechercheSauvegardee.Saisie("R3", null, null, null, null, null, null,
+                true, List.of("bois"), null));
+        int troisRecherches = mesurerRecherches(utilisateur, 3, compteur);
+
+        assertThat(uneRecherche).isEqualTo(1);
+        assertThat(troisRecherches).isEqualTo(uneRecherche);
+    }
+
+    private int mesurerRecherches(Long utilisateurId, int attendu, CompteurSql compteur) {
+        entites.flush();
+        entites.clear();
+        int avant = compteur.requetes;
+        var liste = recherches.lister(utilisateurId);
+        assertThat(liste).hasSize(attendu)
+                .allSatisfy(recherche -> assertThat(recherche.motsCles()).isNotEmpty());
+        return compteur.requetes - avant;
     }
 
     private int mesurer(int taille, CompteurSql compteur) {
