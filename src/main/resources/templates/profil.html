@@ -1,16 +1,28 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head>
+<head th:replace="~{fragments/layout :: tete('Mon profil')}">
     <meta charset="UTF-8">
-    <title>Mon profil – Plateforme de dons</title>
+    <title>Mon profil - Plateforme de dons</title>
 </head>
 <body>
+<header th:replace="~{fragments/layout :: entete('moi')}"></header>
+<main id="contenu" class="conteneur">
     <h1>Mon profil</h1>
-    <dl>
+    <dl class="carte details">
         <dt>Nom</dt><dd th:text="${utilisateur.nom}"></dd>
         <dt>Adresse électronique</dt><dd th:text="${utilisateur.email}"></dd>
         <dt>Date d’inscription</dt><dd th:text="${utilisateur.dateCreation}"></dd>
     </dl>
-    <form method="post" th:action="@{/deconnexion}"><button type="submit">Me déconnecter</button></form>
+    <div class="actions">
+        <a class="bouton bouton-principal" th:href="@{/annonces/nouvelle}">Publier une annonce</a>
+        <a class="bouton" th:href="@{/favoris}">Mes favoris</a>
+        <a class="bouton" th:href="@{/recherches}">Mes recherches</a>
+        <a class="bouton" th:href="@{/conversations}">Ma messagerie</a>
+        <form class="formulaire-en-ligne" method="post" th:action="@{/deconnexion}">
+            <button type="submit">Me déconnecter</button>
+        </form>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: pied}"></footer>
 </body>
 </html>

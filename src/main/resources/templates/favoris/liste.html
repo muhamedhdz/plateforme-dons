@@ -1,20 +1,32 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>Mes favoris</title></head>
+<head th:replace="~{fragments/layout :: tete('Mes favoris')}">
+    <meta charset="UTF-8">
+    <title>Mes favoris</title>
+</head>
 <body>
-<main>
-    <a th:href="@{/annonces}">Toutes les annonces</a>
-    <h1>Mes favoris</h1>
-    <p th:if="${annonces.isEmpty()}">Vous n’avez pas encore d’annonce favorite.</p>
-    <ul>
-        <li th:each="annonce : ${annonces}">
-            <a th:href="@{/annonces/{id}(id=${annonce.id})}" th:text="${annonce.titre}"></a>
-            <form method="post" th:action="@{/favoris/{id}(id=${annonce.id})}">
+<header th:replace="~{fragments/layout :: entete('favoris')}"></header>
+<main id="contenu" class="conteneur">
+    <div class="en-tete-page">
+        <h1>Mes favoris</h1>
+        <a class="bouton" th:href="@{/annonces}">Toutes les annonces</a>
+    </div>
+    <p class="vide" th:if="${annonces.isEmpty()}">Vous n’avez pas encore d’annonce favorite.</p>
+    <ul class="liste-cartes" th:unless="${annonces.isEmpty()}">
+        <li class="carte" th:each="annonce : ${annonces}">
+            <div class="carte-titre">
+                <h2><a th:href="@{/annonces/{id}(id=${annonce.id})}" th:text="${annonce.titre}"></a></h2>
+                <span class="badge" th:classappend="'statut-' + ${#strings.toLowerCase(annonce.statut)}"
+                      th:text="${annonce.statut}"></span>
+            </div>
+            <p class="meta" th:text="${annonce.zoneGeographique}"></p>
+            <form class="formulaire-en-ligne" method="post" th:action="@{/favoris/{id}(id=${annonce.id})}">
                 <input type="hidden" name="_method" value="DELETE">
-                <button>Retirer des favoris</button>
+                <button type="submit">Retirer des favoris</button>
             </form>
         </li>
     </ul>
 </main>
+<footer th:replace="~{fragments/layout :: pied}"></footer>
 </body>
 </html>

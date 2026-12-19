@@ -1,33 +1,72 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title th:text="${annonce.titre}">Annonce</title></head>
+<head th:replace="~{fragments/layout :: tete(${annonce.titre})}">
+    <meta charset="UTF-8">
+    <title>Annonce</title>
+</head>
 <body>
-<main>
-    <a th:href="@{/annonces}">Toutes les annonces</a>
-    <h1 th:text="${annonce.titre}"></h1>
-    <p th:text="${annonce.description}"></p>
-    <dl>
-        <dt>Donneur</dt><dd th:text="${annonce.donneurNom}"></dd>
-        <dt>Zone géographique</dt><dd th:text="${annonce.zoneGeographique}"></dd>
-        <dt>État de l’objet</dt><dd th:text="${annonce.etatObjet}"></dd>
-        <dt>Statut</dt><dd th:text="${annonce.statut}"></dd>
-        <dt>Publication</dt><dd th:text="${annonce.datePublication}"></dd>
-        <dt>Dernière modification</dt><dd th:text="${annonce.dateModification}"></dd>
-        <dt>Remise en main propre</dt><dd th:text="${annonce.mainPropre ? 'Oui' : 'Non'}"></dd>
-        <dt>Envoi possible</dt><dd th:text="${annonce.envoiPossible ? 'Oui' : 'Non'}"></dd>
-        <dt>Mots-clés</dt><dd th:text="${#strings.listJoin(annonce.motsCles, ', ')}"></dd>
-    </dl>
-    <div th:if="${proprietaire}">
-        <a th:href="@{/lots}">Lots d’objets</a>
-        <a th:href="@{/annonces/{id}/edition(id=${annonce.id})}">Modifier</a>
-        <form method="post" th:action="@{/annonces/{id}(id=${annonce.id})}">
-            <input type="hidden" name="_method" value="DELETE">
-            <button type="submit">Supprimer</button>
-        </form>
+<header th:replace="~{fragments/layout :: entete('annonces')}"></header>
+<main id="contenu" class="conteneur">
+    <p class="fil"><a th:href="@{/annonces}">Toutes les annonces</a></p>
+    <div class="en-tete-page">
+        <h1 th:text="${annonce.titre}"></h1>
+        <span class="badge" th:classappend="'statut-' + ${#strings.toLowerCase(annonce.statut)}"
+              th:text="${annonce.statut}"></span>
     </div>
-    <form method="post" th:action="@{/favoris/{id}(id=${annonce.id})}">
-        <button>Ajouter aux favoris</button>
-    </form>
+    <div class="colonnes">
+        <article class="carte">
+            <p class="description" th:text="${annonce.description}"></p>
+            <dl class="details">
+                <dt>Donneur</dt><dd th:text="${annonce.donneurNom}"></dd>
+                <dt>Zone géographique</dt><dd th:text="${annonce.zoneGeographique}"></dd>
+                <dt>État de l’objet</dt><dd th:text="${#strings.replace(annonce.etatObjet, '_', ' ')}"></dd>
+                <dt>Publication</dt><dd th:text="${annonce.datePublication}"></dd>
+                <dt>Dernière modification</dt><dd th:text="${annonce.dateModification}"></dd>
+                <dt>Remise en main propre</dt><dd th:text="${annonce.mainPropre ? 'Oui' : 'Non'}"></dd>
+                <dt>Envoi possible</dt><dd th:text="${annonce.envoiPossible ? 'Oui' : 'Non'}"></dd>
+                <dt>Mots-clés</dt><dd class="texte-mono" th:text="${#strings.listJoin(annonce.motsCles, ', ')}"></dd>
+            </dl>
+        </article>
+
+        <aside class="carte panneau" aria-label="Actions sur l’annonce">
+            <th:block th:if="${proprietaire}">
+                <h2>Votre annonce</h2>
+                <div class="actions">
+                    <a class="bouton bouton-principal" th:href="@{/annonces/{id}/edition(id=${annonce.id})}">Modifier</a>
+                    <a class="bouton" th:href="@{/lots}">Lots d’objets</a>
+                    <form class="formulaire-en-ligne" method="post" th:action="@{/annonces/{id}(id=${annonce.id})}">
+                        <input type="hidden" name="_method" value="DELETE">
+                        <button type="submit" class="bouton-danger">Supprimer</button>
+                    </form>
+                </div>
+            </th:block>
+            <th:block th:if="${connecte and !proprietaire}">
+                <h2>Intéressé par cet objet ?</h2>
+                <form class="formulaire" method="post" th:action="@{/conversations}">
+                    <input type="hidden" name="annonceId" th:value="${annonce.id}">
+                    <label>Message au donneur (facultatif)
+                        <textarea name="messageInitial" maxlength="2000" rows="3"></textarea>
+                    </label>
+                    <div class="actions">
+                        <button type="submit" class="bouton-principal">Contacter le donneur</button>
+                    </div>
+                </form>
+                <form class="formulaire-en-ligne" method="post" th:action="@{/favoris/{id}(id=${annonce.id})}">
+                    <input type="hidden" name="_method" th:value="${favori ? 'DELETE' : 'PUT'}">
+                    <button type="submit" th:text="${favori ? 'Retirer des favoris' : 'Ajouter aux favoris'}">Ajouter aux favoris</button>
+                </form>
+            </th:block>
+            <th:block th:unless="${connecte}">
+                <h2>Intéressé par cet objet ?</h2>
+                <p>Connectez-vous pour contacter le donneur ou ajouter l’annonce à vos favoris.</p>
+                <div class="actions">
+                    <a class="bouton bouton-principal" th:href="@{/connexion}">Se connecter</a>
+                    <a class="bouton" th:href="@{/inscription}">Créer un compte</a>
+                </div>
+            </th:block>
+        </aside>
+    </div>
 </main>
+<footer th:replace="~{fragments/layout :: pied}"></footer>
 </body>
 </html>

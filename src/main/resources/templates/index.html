@@ -1,19 +1,45 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head>
+<head th:replace="~{fragments/layout :: tete('Accueil')}">
     <meta charset="UTF-8">
     <title>Plateforme de dons</title>
 </head>
 <body>
-    <h1>Plateforme de dons</h1>
-    <nav aria-label="Compte utilisateur">
-        <a th:href="@{/inscription}">Créer un compte</a>
-        <a th:href="@{/connexion}">Se connecter</a>
-        <a th:href="@{/moi}">Mon profil</a>
-        <a th:href="@{/favoris}">Mes favoris</a>
-        <a th:href="@{/lots}">Lots d’objets</a>
-        <a th:href="@{/recherches}">Mes recherches</a>
-        <a th:href="@{/notifications}">Mes notifications</a>
-    </nav>
+<header th:replace="~{fragments/layout :: entete('accueil')}"></header>
+<main id="contenu" class="conteneur">
+    <section class="introduction">
+        <p class="surtitre">Réemploi solidaire</p>
+        <h1>Donner plutôt que jeter</h1>
+        <p class="chapeau">Publiez les objets dont vous n’avez plus l’usage, regroupez-les en lots et échangez
+            directement avec les personnes intéressées.</p>
+        <div class="actions">
+            <a class="bouton bouton-principal" th:href="@{/annonces}">Parcourir les annonces</a>
+            <a class="bouton" th:if="${navigation != null and navigation.connecte}"
+               th:href="@{/annonces/nouvelle}">Publier une annonce</a>
+            <a class="bouton" th:unless="${navigation != null and navigation.connecte}"
+               th:href="@{/inscription}">Créer un compte</a>
+        </div>
+    </section>
+
+    <ul class="grille-entrees">
+        <li class="carte">
+            <h2><a th:href="@{/annonces}">Annonces</a></h2>
+            <p>Recherche multicritère par texte, zone, état de l’objet, mots-clés et mode de remise.</p>
+        </li>
+        <li class="carte">
+            <h2><a th:href="@{/lots}">Lots d’objets</a></h2>
+            <p>Plusieurs annonces d’un même donneur cédées ensemble, en une seule remise.</p>
+        </li>
+        <li class="carte">
+            <h2><a th:href="@{/recherches}">Recherches sauvegardées</a></h2>
+            <p>Soyez prévenu dans vos <a th:href="@{/notifications}">notifications</a> dès qu’une annonce correspond.</p>
+        </li>
+        <li class="carte">
+            <h2><a th:href="@{/conversations}">Messagerie</a></h2>
+            <p>Contactez un donneur depuis une annonce ou un lot, et retrouvez vos <a th:href="@{/favoris}">favoris</a>.</p>
+        </li>
+    </ul>
+</main>
+<footer th:replace="~{fragments/layout :: pied}"></footer>
 </body>
 </html>

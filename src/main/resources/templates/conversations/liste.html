@@ -1,34 +1,49 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>Mes conversations</title></head>
+<head th:replace="~{fragments/layout :: tete('Mes conversations')}">
+    <meta charset="UTF-8">
+    <title>Mes conversations</title>
+</head>
 <body>
-<main>
-    <nav>
-        <a th:href="@{/}">Accueil</a>
-        <a th:href="@{/annonces}">Annonces</a>
-        <a th:href="@{/lots}">Lots</a>
-    </nav>
-    <h1>Mes conversations</h1>
-    <p th:if="${conversations.isEmpty()}">Aucune conversation pour le moment.</p>
-    <ul>
-        <li th:each="conversation : ${conversations}">
-            <a th:href="@{/conversations/{id}(id=${conversation.id})}">
-                <span th:if="${conversation.annonceId != null}" th:text="${conversation.annonceTitre}"></span>
-                <span th:if="${conversation.annonceId == null and conversation.lotId != null}" th:text="${conversation.lotTitre}"></span>
-                <span th:if="${conversation.annonceId == null and conversation.lotId == null}">Objet supprimé</span>
-            </a>
-            — Donneur : <span th:text="${conversation.donneurNom}"></span>
-            / Demandeur : <span th:text="${conversation.demandeurNom}"></span>
-            (<span th:text="${conversation.dateCreation}"></span>)
+<header th:replace="~{fragments/layout :: entete('conversations')}"></header>
+<main id="contenu" class="conteneur">
+    <div class="en-tete-page">
+        <div>
+            <h1>Mes conversations</h1>
+            <p class="meta">Pour contacter un donneur, utilisez le bouton « Contacter le donneur » d’une annonce ou d’un lot.</p>
+        </div>
+    </div>
+    <p class="vide" th:if="${conversations.isEmpty()}">Aucune conversation pour le moment.</p>
+    <ul class="liste-cartes liste-pleine" th:unless="${conversations.isEmpty()}">
+        <li class="carte" th:each="conversation : ${conversations}">
+            <h2>
+                <a th:href="@{/conversations/{id}(id=${conversation.id})}">
+                    <span th:if="${conversation.annonceId != null}" th:text="${conversation.annonceTitre}"></span>
+                    <span th:if="${conversation.annonceId == null and conversation.lotId != null}" th:text="${conversation.lotTitre}"></span>
+                    <span th:if="${conversation.annonceId == null and conversation.lotId == null}">Objet supprimé</span>
+                </a>
+            </h2>
+            <p class="meta">
+                Donneur : <span th:text="${conversation.donneurNom}"></span>
+                | Demandeur : <span th:text="${conversation.demandeurNom}"></span>
+                | <span th:text="${conversation.dateCreation}"></span>
+            </p>
         </li>
     </ul>
-    <form method="post" th:action="@{/conversations}">
-        <h2>Démarrer une conversation</h2>
-        <label>Identifiant d’annonce <input type="number" name="annonceId"></label>
-        <label>Identifiant de lot <input type="number" name="lotId"></label>
-        <label>Message initial <textarea name="messageInitial" maxlength="2000"></textarea></label>
-        <button>Démarrer</button>
-    </form>
+    <details class="carte edition">
+        <summary>Démarrer une conversation par identifiant</summary>
+        <form class="formulaire" method="post" th:action="@{/conversations}">
+            <div class="grille-formulaire">
+                <label>Identifiant d’annonce <input type="number" name="annonceId"></label>
+                <label>Identifiant de lot <input type="number" name="lotId"></label>
+            </div>
+            <label>Message initial <textarea name="messageInitial" rows="3" maxlength="2000"></textarea></label>
+            <div class="actions">
+                <button type="submit">Démarrer</button>
+            </div>
+        </form>
+    </details>
 </main>
+<footer th:replace="~{fragments/layout :: pied}"></footer>
 </body>
 </html>

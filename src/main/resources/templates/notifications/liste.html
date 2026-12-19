@@ -1,28 +1,37 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>Mes notifications</title></head>
+<head th:replace="~{fragments/layout :: tete('Mes notifications')}">
+    <meta charset="UTF-8">
+    <title>Mes notifications</title>
+</head>
 <body>
-<main>
-    <nav>
-        <a th:href="@{/}">Accueil</a>
-        <a th:href="@{/recherches}">Mes recherches</a>
-        <a th:href="@{/notifications}">Toutes</a>
-        <a th:href="@{/notifications(nonLues=true)}">Non lues uniquement</a>
-    </nav>
-    <h1>Mes notifications</h1>
-    <p th:if="${notifications.isEmpty()}">Aucune notification pour le moment.</p>
-    <ul>
-        <li th:each="notification : ${notifications}">
-            <span th:text="${notification.message}"></span>
-            <a th:href="@{/annonces/{id}(id=${notification.annonceId})}" th:text="${notification.annonceTitre}"></a>
-            <a th:href="@{/recherches/{id}(id=${notification.rechercheId})}" th:text="${notification.rechercheNom}"></a>
-            <span th:text="${notification.lue ? 'Lue' : 'Non lue'}"></span>
-            <form th:if="${!notification.lue}" method="post" th:action="@{/notifications/{id}(id=${notification.id})}">
+<header th:replace="~{fragments/layout :: entete('notifications')}"></header>
+<main id="contenu" class="conteneur">
+    <div class="en-tete-page">
+        <h1>Mes notifications</h1>
+        <nav class="onglets" aria-label="Filtrer les notifications">
+            <a th:href="@{/notifications}" th:aria-current="${!nonLues} ? 'page'">Toutes</a>
+            <a th:href="@{/notifications(nonLues=true)}" th:aria-current="${nonLues} ? 'page'">Non lues uniquement</a>
+            <a th:href="@{/recherches}">Mes recherches</a>
+        </nav>
+    </div>
+    <p class="vide" th:if="${notifications.isEmpty()}">Aucune notification pour le moment.</p>
+    <ul class="liste-cartes liste-pleine" th:unless="${notifications.isEmpty()}">
+        <li class="carte" th:each="notification : ${notifications}" th:classappend="${notification.lue} ? 'lue' : 'non-lue'">
+            <p th:text="${notification.message}"></p>
+            <p class="meta">
+                Annonce <a th:href="@{/annonces/{id}(id=${notification.annonceId})}" th:text="${notification.annonceTitre}"></a>
+                | Recherche <a th:href="@{/recherches/{id}(id=${notification.rechercheId})}" th:text="${notification.rechercheNom}"></a>
+                | <span th:text="${notification.lue ? 'Lue' : 'Non lue'}"></span>
+            </p>
+            <form th:if="${!notification.lue}" class="formulaire-en-ligne" method="post"
+                  th:action="@{/notifications/{id}(id=${notification.id})}">
                 <input type="hidden" name="_method" value="PATCH">
-                <button>Marquer comme lue</button>
+                <button type="submit">Marquer comme lue</button>
             </form>
         </li>
     </ul>
 </main>
+<footer th:replace="~{fragments/layout :: pied}"></footer>
 </body>
 </html>

@@ -1,34 +1,76 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>Détail du lot</title></head>
+<head th:replace="~{fragments/layout :: tete(${lot.titre})}">
+    <meta charset="UTF-8">
+    <title>Détail du lot</title>
+</head>
 <body>
-<main>
-    <a th:href="@{/lots}">Tous les lots</a>
-    <h1 th:text="${lot.titre}"></h1>
-    <p th:text="${lot.description}"></p>
-    <p>Statut du lot <span th:text="${lot.statut}"></span></p>
-    <ul><li th:each="annonce : ${lot.annonces}">
-        <a th:href="@{/annonces/{id}(id=${annonce.id})}" th:text="${annonce.titre}"></a>
-    </li></ul>
-    <div th:if="${proprietaire}">
-        <form th:if="${lot.statut.name() != 'DONNE'}" method="post" th:action="@{/lots/{id}(id=${lot.id})}">
-            <input type="hidden" name="_method" value="PATCH">
-            <label>Titre <input name="titre" required maxlength="255" th:value="${lot.titre}"></label>
-            <label>Description <textarea name="description" required th:text="${lot.description}"></textarea></label>
-            <label>Identifiants des annonces séparés par des virgules
-                <input name="annonceIds" required th:value="${#strings.listJoin(annonceIds, ',')}">
-            </label>
-            <label>Statut <select name="statut">
-                <option th:each="statut : ${statuts}" th:value="${statut}" th:text="${statut}"
-                        th:selected="${statut == lot.statut}"></option>
-            </select></label>
-            <button>Enregistrer</button>
-        </form>
-        <form method="post" th:action="@{/lots/{id}(id=${lot.id})}">
-            <input type="hidden" name="_method" value="DELETE">
-            <button>Supprimer le lot</button>
-        </form>
+<header th:replace="~{fragments/layout :: entete('lots')}"></header>
+<main id="contenu" class="conteneur">
+    <p class="fil"><a th:href="@{/lots}">Tous les lots</a></p>
+    <div class="en-tete-page">
+        <h1 th:text="${lot.titre}"></h1>
+        <span class="badge" th:classappend="'statut-' + ${#strings.toLowerCase(lot.statut)}"
+              th:text="${lot.statut}"></span>
+    </div>
+    <div class="colonnes">
+        <article class="carte">
+            <p class="description" th:text="${lot.description}"></p>
+            <h2>Annonces du lot</h2>
+            <ul class="liste-simple"><li th:each="annonce : ${lot.annonces}">
+                <a th:href="@{/annonces/{id}(id=${annonce.id})}" th:text="${annonce.titre}"></a>
+                <span class="badge" th:classappend="'statut-' + ${#strings.toLowerCase(annonce.statut)}"
+                      th:text="${annonce.statut}"></span>
+            </li></ul>
+        </article>
+
+        <aside class="carte panneau" aria-label="Actions sur le lot">
+            <th:block th:if="${proprietaire}">
+                <h2>Votre lot</h2>
+                <form th:if="${lot.statut.name() != 'DONNE'}" class="formulaire" method="post"
+                      th:action="@{/lots/{id}(id=${lot.id})}">
+                    <input type="hidden" name="_method" value="PATCH">
+                    <label>Titre <input name="titre" required maxlength="255" th:value="${lot.titre}"></label>
+                    <label>Description <textarea name="description" rows="3" required th:text="${lot.description}"></textarea></label>
+                    <label>Identifiants des annonces séparés par des virgules
+                        <input name="annonceIds" required th:value="${#strings.listJoin(annonceIds, ',')}">
+                    </label>
+                    <label>Statut <select name="statut">
+                        <option th:each="statut : ${statuts}" th:value="${statut}" th:text="${statut}"
+                                th:selected="${statut == lot.statut}"></option>
+                    </select></label>
+                    <div class="actions">
+                        <button type="submit" class="bouton-principal">Enregistrer</button>
+                    </div>
+                </form>
+                <form class="formulaire-en-ligne" method="post" th:action="@{/lots/{id}(id=${lot.id})}">
+                    <input type="hidden" name="_method" value="DELETE">
+                    <button type="submit" class="bouton-danger">Supprimer le lot</button>
+                </form>
+            </th:block>
+            <th:block th:if="${connecte and !proprietaire}">
+                <h2>Intéressé par ce lot ?</h2>
+                <form class="formulaire" method="post" th:action="@{/conversations}">
+                    <input type="hidden" name="lotId" th:value="${lot.id}">
+                    <label>Message au donneur (facultatif)
+                        <textarea name="messageInitial" maxlength="2000" rows="3"></textarea>
+                    </label>
+                    <div class="actions">
+                        <button type="submit" class="bouton-principal">Contacter le donneur</button>
+                    </div>
+                </form>
+            </th:block>
+            <th:block th:unless="${connecte}">
+                <h2>Intéressé par ce lot ?</h2>
+                <p>Connectez-vous pour contacter le donneur.</p>
+                <div class="actions">
+                    <a class="bouton bouton-principal" th:href="@{/connexion}">Se connecter</a>
+                    <a class="bouton" th:href="@{/inscription}">Créer un compte</a>
+                </div>
+            </th:block>
+        </aside>
     </div>
 </main>
+<footer th:replace="~{fragments/layout :: pied}"></footer>
 </body>
 </html>

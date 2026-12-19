@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="tete(titre)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titre} + ' - Plateforme de dons'">Plateforme de dons</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<header th:fragment="entete(section)" class="entete"
+        th:with="enLigne=${navigation != null and navigation.connecte},
+                 nonLues=${navigation != null ? navigation.nonLues : 0}">
+    <a class="lien-evitement" href="#contenu">Aller au contenu</a>
+    <div class="conteneur entete-barre">
+        <a class="marque" th:href="@{/}">
+            <span class="marque-nom">Plateforme de dons</span>
+            <span class="marque-signature">ISIMA / Université Clermont Auvergne</span>
+        </a>
+        <nav class="navigation" aria-label="Navigation principale">
+            <ul class="navigation-liens">
+                <li><a th:href="@{/}" th:aria-current="${section == 'accueil'} ? 'page'">Accueil</a></li>
+                <li><a th:href="@{/annonces}" th:aria-current="${section == 'annonces'} ? 'page'">Annonces</a></li>
+                <li><a th:href="@{/lots}" th:aria-current="${section == 'lots'} ? 'page'">Lots</a></li>
+                <li><a th:href="@{/favoris}" th:aria-current="${section == 'favoris'} ? 'page'">Favoris</a></li>
+                <li><a th:href="@{/recherches}" th:aria-current="${section == 'recherches'} ? 'page'">Recherches</a></li>
+                <li>
+                    <a th:href="@{/notifications}" th:aria-current="${section == 'notifications'} ? 'page'">Notifications<span
+                            class="pastille" th:if="${enLigne and nonLues > 0}"><span th:text="${nonLues}">1</span><span
+                            class="visuellement-masque"> non lues</span></span></a>
+                </li>
+                <li><a th:href="@{/conversations}" th:aria-current="${section == 'conversations'} ? 'page'">Messagerie</a></li>
+            </ul>
+            <ul class="navigation-compte" th:unless="${enLigne}">
+                <li><a th:href="@{/connexion}" th:aria-current="${section == 'connexion'} ? 'page'">Connexion</a></li>
+                <li><a th:href="@{/inscription}" th:aria-current="${section == 'inscription'} ? 'page'">Inscription</a></li>
+            </ul>
+            <ul class="navigation-compte" th:if="${enLigne}">
+                <li><a th:href="@{/moi}" th:aria-current="${section == 'moi'} ? 'page'"
+                       th:title="'Connecté en tant que ' + ${navigation.nom}">Profil</a></li>
+                <li>
+                    <form class="formulaire-en-ligne" method="post" th:action="@{/deconnexion}">
+                        <button type="submit" class="bouton-lien">Déconnexion</button>
+                    </form>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</header>
+
+<footer th:fragment="pied" class="pied">
+    <div class="conteneur">
+        <p>Plateforme de dons entre particuliers - TP Web serveur (ISIMA, Université Clermont Auvergne)</p>
+    </div>
+</footer>
+</body>
+</html>

@@ -1,56 +1,117 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>Annonces de dons</title></head>
+<head th:replace="~{fragments/layout :: tete('Annonces de dons')}">
+    <meta charset="UTF-8">
+    <title>Annonces de dons</title>
+</head>
 <body>
-<main>
-    <h1>Annonces de dons</h1>
-    <a th:href="@{/annonces/nouvelle}">Créer une annonce</a>
-    <form method="get" th:action="@{/annonces}" th:object="${criteres}">
-        <label>Titre ou description <input type="search" th:field="*{q}"></label>
-        <label>Zone géographique <input th:field="*{zone}"></label>
-        <label>État de l’objet
-            <select th:field="*{etat}">
-                <option value="">Tous les états</option>
-                <option th:each="etat : ${etats}" th:value="${etat}" th:text="${etat}"></option>
-            </select>
-        </label>
-        <label th:each="mot : *{motCle}">Mot-clé <input name="motCle" th:value="${mot}"></label>
-        <label>Ajouter un mot-clé <input name="motCle"></label>
-        <label>Remise en main propre
-            <select th:field="*{mainPropre}">
-                <option value="">Indifférent</option><option value="true">Oui</option><option value="false">Non</option>
-            </select>
-        </label>
-        <label>Envoi possible
-            <select th:field="*{envoiPossible}">
-                <option value="">Indifférent</option><option value="true">Oui</option><option value="false">Non</option>
-            </select>
-        </label>
-        <label>Statut
-            <select th:field="*{statut}">
-                <option th:each="statut : ${statuts}" th:value="${statut}" th:text="${statut}"></option>
-            </select>
-        </label>
-        <label>Tri
-            <select th:field="*{tri}">
-                <option value="recent">Plus récentes</option><option value="ancien">Plus anciennes</option>
-                <option value="titre">Titre</option>
-            </select>
-        </label>
-        <label>Résultats par page <input type="number" min="1" max="50" required th:field="*{taille}"></label>
-        <button type="submit">Rechercher</button>
+<header th:replace="~{fragments/layout :: entete('annonces')}"></header>
+<main id="contenu" class="conteneur">
+    <div class="en-tete-page">
+        <div>
+            <h1>Annonces de dons</h1>
+            <p class="meta">Objets à donner, à retirer en main propre ou à recevoir par envoi.</p>
+        </div>
+        <a class="bouton" th:href="@{/annonces/nouvelle}">Publier une annonce</a>
+    </div>
+
+    <form class="carte formulaire" method="get" th:action="@{/annonces}" th:object="${criteres}" role="search"
+          aria-label="Filtrer les annonces">
+        <div class="grille-formulaire">
+            <label>Titre ou description <input type="search" th:field="*{q}"></label>
+            <label>Zone géographique <input th:field="*{zone}"></label>
+            <label>État de l’objet
+                <select th:field="*{etat}">
+                    <option value="">Tous les états</option>
+                    <option th:each="etat : ${etats}" th:value="${etat}" th:text="${etat}"></option>
+                </select>
+            </label>
+            <label th:each="mot : *{motCle}">Mot-clé <input name="motCle" th:value="${mot}"></label>
+            <label>Ajouter un mot-clé <input name="motCle"></label>
+            <label>Remise en main propre
+                <select th:field="*{mainPropre}">
+                    <option value="">Indifférent</option><option value="true">Oui</option><option value="false">Non</option>
+                </select>
+            </label>
+            <label>Envoi possible
+                <select th:field="*{envoiPossible}">
+                    <option value="">Indifférent</option><option value="true">Oui</option><option value="false">Non</option>
+                </select>
+            </label>
+            <label>Statut
+                <select name="statut">
+                    <option value="" th:selected="${statutFiltre == null}">Par défaut (disponibles)</option>
+                    <option th:each="statut : ${statuts}" th:value="${statut}" th:text="${statut}"
+                            th:selected="${statutFiltre == statut}"></option>
+                </select>
+            </label>
+            <label>Tri
+                <select th:field="*{tri}">
+                    <option value="recent">Plus récentes</option><option value="ancien">Plus anciennes</option>
+                    <option value="titre">Titre</option>
+                </select>
+            </label>
+            <label>Résultats par page <input type="number" min="1" max="50" required th:field="*{taille}"></label>
+        </div>
+        <div class="actions">
+            <button type="submit" class="bouton-principal">Rechercher</button>
+            <a th:href="@{/annonces}">Réinitialiser les filtres</a>
+        </div>
     </form>
-    <p th:if="${annonces.isEmpty()}">Aucune annonce pour le moment.</p>
-    <ul>
-        <li th:each="annonce : ${annonces}">
-            <a th:href="@{/annonces/{id}(id=${annonce.id})}" th:text="${annonce.titre}"></a>
-            <span th:text="${annonce.zoneGeographique}"></span>
+
+    <form th:if="${sauvegardable}" class="carte formulaire sauvegarde" method="post" th:action="@{/recherches}">
+        <h2>Sauvegarder cette recherche</h2>
+        <p class="meta">Les nouvelles annonces correspondant à ces filtres apparaîtront dans vos notifications.</p>
+        <ul class="mots-cles" aria-label="Filtres actifs">
+            <li class="mot-cle" th:unless="${criteres.q.isEmpty()}" th:text="'texte : ' + ${criteres.q}"></li>
+            <li class="mot-cle" th:unless="${criteres.zone.isEmpty()}" th:text="'zone : ' + ${criteres.zone}"></li>
+            <li class="mot-cle" th:if="${criteres.etat != null}" th:text="'état : ' + ${criteres.etat}"></li>
+            <li class="mot-cle" th:each="mot : ${criteres.motCle}" th:text="'mot-clé : ' + ${mot}"></li>
+            <li class="mot-cle" th:if="${criteres.mainPropre != null}"
+                th:text="'main propre : ' + (${criteres.mainPropre} ? 'oui' : 'non')"></li>
+            <li class="mot-cle" th:if="${criteres.envoiPossible != null}"
+                th:text="'envoi : ' + (${criteres.envoiPossible} ? 'oui' : 'non')"></li>
+            <li class="mot-cle" th:if="${statutFiltre != null}" th:text="'statut : ' + ${statutFiltre}"></li>
+        </ul>
+        <input type="hidden" name="texte" th:unless="${criteres.q.isEmpty()}" th:value="${criteres.q}">
+        <input type="hidden" name="zoneGeographique" th:unless="${criteres.zone.isEmpty()}" th:value="${criteres.zone}">
+        <input type="hidden" name="etatObjet" th:if="${criteres.etat != null}" th:value="${criteres.etat}">
+        <input type="hidden" name="motsCles" th:each="mot : ${criteres.motCle}" th:value="${mot}">
+        <input type="hidden" name="mainPropre" th:if="${criteres.mainPropre != null}" th:value="${criteres.mainPropre}">
+        <input type="hidden" name="envoiPossible" th:if="${criteres.envoiPossible != null}"
+               th:value="${criteres.envoiPossible}">
+        <input type="hidden" name="statut" th:if="${statutFiltre != null}" th:value="${statutFiltre}">
+        <input type="hidden" name="notificationsActives" value="true">
+        <div class="grille-formulaire">
+            <label>Nom de la recherche <input name="nom" required maxlength="255" th:value="${nomRecherche}"></label>
+        </div>
+        <div class="actions">
+            <button type="submit">Sauvegarder cette recherche</button>
+        </div>
+    </form>
+
+    <p class="vide" th:if="${annonces.isEmpty()}">Aucune annonce pour le moment.</p>
+    <ul class="liste-cartes" th:unless="${annonces.isEmpty()}">
+        <li class="carte" th:each="annonce : ${annonces}">
+            <div class="carte-titre">
+                <h2><a th:href="@{/annonces/{id}(id=${annonce.id})}" th:text="${annonce.titre}"></a></h2>
+                <span class="badge" th:classappend="'statut-' + ${#strings.toLowerCase(annonce.statut)}"
+                      th:text="${annonce.statut}"></span>
+            </div>
+            <p class="meta">
+                <span th:text="${annonce.zoneGeographique}"></span> -
+                <span th:text="${#strings.replace(annonce.etatObjet, '_', ' ')}"></span>
+            </p>
+            <ul class="mots-cles" th:unless="${annonce.motsCles.isEmpty()}" aria-label="Mots-clés">
+                <li class="mot-cle" th:each="mot : ${annonce.motsCles}" th:text="${mot}"></li>
+            </ul>
         </li>
     </ul>
-    <nav aria-label="Pagination">
-        <a th:if="${liens['prev']}" th:href="${liens['prev']}" rel="prev">Précédent</a>
-        <a th:if="${liens['next']}" th:href="${liens['next']}" rel="next">Suivant</a>
+    <nav class="pagination" aria-label="Pagination">
+        <a class="bouton" th:if="${liens['prev']}" th:href="${liens['prev']}" rel="prev">Précédent</a>
+        <a class="bouton" th:if="${liens['next']}" th:href="${liens['next']}" rel="next">Suivant</a>
     </nav>
 </main>
+<footer th:replace="~{fragments/layout :: pied}"></footer>
 </body>
 </html>

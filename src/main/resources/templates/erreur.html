@@ -1,11 +1,21 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head>
+<head th:replace="~{fragments/layout :: tete('Erreur ' + ${erreur.statut})}">
     <meta charset="UTF-8">
-    <title>Erreur – Plateforme de dons</title>
+    <title>Erreur - Plateforme de dons</title>
 </head>
 <body>
-    <h1>Erreur <span th:text="${erreur.statut}"></span></h1>
-    <p role="alert" th:text="${erreur.message}"></p>
+<header th:replace="~{fragments/layout :: entete('')}"></header>
+<main id="contenu" class="conteneur conteneur-etroit">
+    <p class="surtitre">Erreur <span th:text="${erreur.statut}"></span></p>
+    <h1>La demande n’a pas pu aboutir</h1>
+    <p class="alerte" role="alert" th:text="${erreur.message}"></p>
+    <div class="actions">
+        <a class="bouton bouton-principal" th:href="@{/annonces}">Retour aux annonces</a>
+        <a class="bouton" th:if="${erreur.statut == 401}" th:href="@{/connexion}">Se connecter</a>
+        <a class="bouton" th:unless="${erreur.statut == 401}" th:href="@{/}">Accueil</a>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: pied}"></footer>
 </body>
 </html>

@@ -1,41 +1,46 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>Conversation</title></head>
+<head th:replace="~{fragments/layout :: tete('Conversation')}">
+    <meta charset="UTF-8">
+    <title>Conversation</title>
+</head>
 <body>
-<main>
-    <nav>
+<header th:replace="~{fragments/layout :: entete('conversations')}"></header>
+<main id="contenu" class="conteneur conteneur-etroit">
+    <p class="fil">
         <a th:href="@{/conversations}">Mes conversations</a>
-        <a th:if="${conversation.annonceId != null}"
-           th:href="@{/annonces/{id}(id=${conversation.annonceId})}"
-           th:text="${conversation.annonceTitre}"></a>
-        <a th:if="${conversation.lotId != null}"
-           th:href="@{/lots/{id}(id=${conversation.lotId})}"
-           th:text="${conversation.lotTitre}"></a>
-    </nav>
+        <th:block th:if="${conversation.annonceId != null}"> / <a
+                th:href="@{/annonces/{id}(id=${conversation.annonceId})}" th:text="${conversation.annonceTitre}"></a></th:block>
+        <th:block th:if="${conversation.lotId != null}"> / <a
+                th:href="@{/lots/{id}(id=${conversation.lotId})}" th:text="${conversation.lotTitre}"></a></th:block>
+    </p>
     <h1>
         <span th:if="${conversation.annonceId != null}" th:text="${conversation.annonceTitre}"></span>
         <span th:if="${conversation.annonceId == null and conversation.lotId != null}" th:text="${conversation.lotTitre}"></span>
         <span th:if="${conversation.annonceId == null and conversation.lotId == null}">Objet supprimé</span>
     </h1>
-    <p>
-        Donneur : <span th:text="${conversation.donneurNom}"></span> —
+    <p class="meta">
+        Donneur : <span th:text="${conversation.donneurNom}"></span> |
         Demandeur : <span th:text="${conversation.demandeurNom}"></span>
     </p>
-    <section>
-        <h2>Messages</h2>
-        <p th:if="${conversation.messages.isEmpty()}">Aucun message pour le moment.</p>
-        <ol th:unless="${conversation.messages.isEmpty()}">
-            <li th:each="message : ${conversation.messages}">
-                <strong th:text="${message.auteurNom}"></strong>
-                (<span th:text="${message.dateEnvoi}"></span>) :
-                <span th:text="${message.contenu}"></span>
+    <section aria-labelledby="titre-messages">
+        <h2 id="titre-messages">Messages</h2>
+        <p class="vide" th:if="${conversation.messages.isEmpty()}">Aucun message pour le moment.</p>
+        <ol class="fil-messages" th:unless="${conversation.messages.isEmpty()}">
+            <li th:each="message : ${conversation.messages}"
+                th:classappend="${message.auteurId == utilisateurId} ? 'message-moi' : 'message-autre'">
+                <p class="meta"><strong th:text="${message.auteurNom}"></strong> - <span th:text="${message.dateEnvoi}"></span></p>
+                <p th:text="${message.contenu}"></p>
             </li>
         </ol>
     </section>
-    <form method="post" th:action="@{/conversations/{id}/messages(id=${conversation.id})}">
-        <label>Nouveau message <textarea name="contenu" required maxlength="2000"></textarea></label>
-        <button>Envoyer</button>
+    <form class="carte formulaire" method="post" th:action="@{/conversations/{id}/messages(id=${conversation.id})}">
+        <label>Nouveau message <textarea name="contenu" rows="3" required maxlength="2000"></textarea></label>
+        <div class="actions">
+            <button type="submit" class="bouton-principal">Envoyer</button>
+        </div>
     </form>
 </main>
+<footer th:replace="~{fragments/layout :: pied}"></footer>
 </body>
 </html>

@@ -1,104 +1,142 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>Mes recherches sauvegardées</title></head>
+<head th:replace="~{fragments/layout :: tete('Mes recherches sauvegardées')}">
+    <meta charset="UTF-8">
+    <title>Mes recherches sauvegardées</title>
+</head>
 <body>
-<main>
-    <nav>
-        <a th:href="@{/}">Accueil</a>
-        <a th:href="@{/annonces}">Toutes les annonces</a>
-        <a th:href="@{/notifications}">Mes notifications</a>
-        <a th:if="${detail}" th:href="@{/recherches}">Toutes mes recherches</a>
-    </nav>
-    <h1>Mes recherches sauvegardées</h1>
-    <p th:if="${recherches.isEmpty()}">Vous n’avez pas encore de recherche sauvegardée.</p>
-    <ul>
-        <li th:each="recherche : ${recherches}">
-            <strong th:text="${recherche.nom}"></strong>
-            <span th:if="${recherche.texte}" th:text="'Texte : ' + ${recherche.texte}"></span>
-            <span th:if="${recherche.zoneGeographique}" th:text="'Zone : ' + ${recherche.zoneGeographique}"></span>
-            <span th:if="${recherche.etatObjet}" th:text="'État : ' + ${recherche.etatObjet}"></span>
-            <span th:if="${recherche.motCle}" th:text="'Mot-clé : ' + ${recherche.motCle}"></span>
-            <span th:text="${recherche.notificationsActives ? 'Notifications activées' : 'Notifications désactivées'}"></span>
-            <a th:href="${liensExecuter[recherche.id]}">Exécuter la recherche</a>
-            <form method="post" th:action="@{/recherches/{id}(id=${recherche.id})}">
-                <input type="hidden" name="_method" value="PATCH">
-                <input type="hidden" name="notificationsActives" th:value="${!recherche.notificationsActives}">
-                <button th:text="${recherche.notificationsActives ? 'Désactiver les notifications' : 'Activer les notifications'}"></button>
-            </form>
-            <form method="post" th:action="@{/recherches/{id}(id=${recherche.id})}">
-                <input type="hidden" name="_method" value="PATCH">
-                <label>Nom <input name="nom" required maxlength="255" th:value="${recherche.nom}"></label>
-                <label>Texte <input name="texte" maxlength="255" th:value="${recherche.texte}"></label>
-                <label>Zone géographique <input name="zoneGeographique" maxlength="255" th:value="${recherche.zoneGeographique}"></label>
-                <label>État de l’objet
-                    <select name="etatObjet">
-                        <option value="" th:selected="${recherche.etatObjet == null}">Indifférent</option>
-                        <option th:each="etat : ${etats}" th:value="${etat}" th:text="${etat}" th:selected="${recherche.etatObjet == etat}"></option>
-                    </select>
-                </label>
-                <label>Mot-clé <input name="motCle" maxlength="255" th:value="${recherche.motCle}"></label>
-                <label>Main propre
-                    <select name="mainPropre">
-                        <option value="" th:selected="${recherche.mainPropre == null}">Indifférent</option>
-                        <option value="true" th:selected="${recherche.mainPropre == true}">Oui</option>
-                        <option value="false" th:selected="${recherche.mainPropre == false}">Non</option>
-                    </select>
-                </label>
-                <label>Envoi possible
-                    <select name="envoiPossible">
-                        <option value="" th:selected="${recherche.envoiPossible == null}">Indifférent</option>
-                        <option value="true" th:selected="${recherche.envoiPossible == true}">Oui</option>
-                        <option value="false" th:selected="${recherche.envoiPossible == false}">Non</option>
-                    </select>
-                </label>
-                <label>Notifications
-                    <select name="notificationsActives">
-                        <option value="true" th:selected="${recherche.notificationsActives}">Activées</option>
-                        <option value="false" th:selected="${!recherche.notificationsActives}">Désactivées</option>
-                    </select>
-                </label>
-                <button type="submit">Mettre à jour</button>
-            </form>
-            <form method="post" th:action="@{/recherches/{id}(id=${recherche.id})}">
-                <input type="hidden" name="_method" value="DELETE">
-                <button>Supprimer</button>
-            </form>
+<header th:replace="~{fragments/layout :: entete('recherches')}"></header>
+<main id="contenu" class="conteneur">
+    <p class="fil" th:if="${detail}"><a th:href="@{/recherches}">Toutes mes recherches</a></p>
+    <div class="en-tete-page">
+        <h1>Mes recherches sauvegardées</h1>
+        <nav class="onglets" aria-label="Liens associés">
+            <a th:href="@{/annonces}">Toutes les annonces</a>
+            <a th:href="@{/notifications}">Mes notifications</a>
+        </nav>
+    </div>
+    <p class="vide" th:if="${recherches.isEmpty()}">Vous n’avez pas encore de recherche sauvegardée.</p>
+    <ul class="liste-cartes liste-pleine" th:unless="${recherches.isEmpty()}">
+        <li class="carte" th:each="recherche : ${recherches}">
+            <div class="carte-titre">
+                <h2 th:text="${recherche.nom}"></h2>
+                <span class="badge" th:classappend="${recherche.notificationsActives} ? 'statut-disponible' : 'statut-donnee'"
+                      th:text="${recherche.notificationsActives ? 'Notifications activées' : 'Notifications désactivées'}"></span>
+            </div>
+            <ul class="mots-cles" aria-label="Critères">
+                <li class="mot-cle" th:if="${recherche.texte}" th:text="'Texte : ' + ${recherche.texte}"></li>
+                <li class="mot-cle" th:if="${recherche.zoneGeographique}" th:text="'Zone : ' + ${recherche.zoneGeographique}"></li>
+                <li class="mot-cle" th:if="${recherche.etatObjet}" th:text="'État : ' + ${recherche.etatObjet}"></li>
+                <li class="mot-cle" th:each="mot : ${recherche.motsCles}" th:text="'Mot-clé : ' + ${mot}"></li>
+                <li class="mot-cle" th:if="${recherche.statut}" th:text="'Statut : ' + ${recherche.statut}"></li>
+                <li class="mot-cle" th:if="${recherche.mainPropre != null}"
+                    th:text="'Main propre : ' + (${recherche.mainPropre} ? 'oui' : 'non')"></li>
+                <li class="mot-cle" th:if="${recherche.envoiPossible != null}"
+                    th:text="'Envoi : ' + (${recherche.envoiPossible} ? 'oui' : 'non')"></li>
+            </ul>
+            <div class="actions">
+                <a class="bouton" th:href="${liensExecuter[recherche.id]}">Exécuter la recherche</a>
+                <form class="formulaire-en-ligne" method="post" th:action="@{/recherches/{id}(id=${recherche.id})}">
+                    <input type="hidden" name="_method" value="PATCH">
+                    <input type="hidden" name="notificationsActives" th:value="${!recherche.notificationsActives}">
+                    <button type="submit" th:text="${recherche.notificationsActives ? 'Désactiver les notifications' : 'Activer les notifications'}"></button>
+                </form>
+                <form class="formulaire-en-ligne" method="post" th:action="@{/recherches/{id}(id=${recherche.id})}">
+                    <input type="hidden" name="_method" value="DELETE">
+                    <button type="submit" class="bouton-danger">Supprimer</button>
+                </form>
+            </div>
+            <details class="edition">
+                <summary>Modifier les critères</summary>
+                <form class="formulaire" method="post" th:action="@{/recherches/{id}(id=${recherche.id})}">
+                    <input type="hidden" name="_method" value="PATCH">
+                    <div class="grille-formulaire">
+                        <label>Nom <input name="nom" required maxlength="255" th:value="${recherche.nom}"></label>
+                        <label>Texte <input name="texte" maxlength="255" th:value="${recherche.texte}"></label>
+                        <label>Zone géographique <input name="zoneGeographique" maxlength="255" th:value="${recherche.zoneGeographique}"></label>
+                        <label>État de l’objet
+                            <select name="etatObjet">
+                                <option value="" th:selected="${recherche.etatObjet == null}">Indifférent</option>
+                                <option th:each="etat : ${etats}" th:value="${etat}" th:text="${etat}" th:selected="${recherche.etatObjet == etat}"></option>
+                            </select>
+                        </label>
+                        <label th:each="mot : ${recherche.motsCles}">Mot-clé
+                            <input name="motsCles" maxlength="255" th:value="${mot}"></label>
+                        <label>Ajouter un mot-clé <input name="motCle" maxlength="255"></label>
+                        <label>Statut
+                            <select name="statut">
+                                <option value="" th:selected="${recherche.statut == null}">Disponibles (par défaut)</option>
+                                <option th:each="statut : ${statuts}" th:value="${statut}" th:text="${statut}"
+                                        th:selected="${recherche.statut == statut}"></option>
+                            </select>
+                        </label>
+                        <label>Main propre
+                            <select name="mainPropre">
+                                <option value="" th:selected="${recherche.mainPropre == null}">Indifférent</option>
+                                <option value="true" th:selected="${recherche.mainPropre == true}">Oui</option>
+                                <option value="false" th:selected="${recherche.mainPropre == false}">Non</option>
+                            </select>
+                        </label>
+                        <label>Envoi possible
+                            <select name="envoiPossible">
+                                <option value="" th:selected="${recherche.envoiPossible == null}">Indifférent</option>
+                                <option value="true" th:selected="${recherche.envoiPossible == true}">Oui</option>
+                                <option value="false" th:selected="${recherche.envoiPossible == false}">Non</option>
+                            </select>
+                        </label>
+                        <label>Notifications
+                            <select name="notificationsActives">
+                                <option value="true" th:selected="${recherche.notificationsActives}">Activées</option>
+                                <option value="false" th:selected="${!recherche.notificationsActives}">Désactivées</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="actions">
+                        <button type="submit">Mettre à jour</button>
+                    </div>
+                </form>
+            </details>
         </li>
     </ul>
-    <form th:if="${!detail}" method="post" th:action="@{/recherches}">
+    <form th:if="${!detail}" class="carte formulaire" method="post" th:action="@{/recherches}">
         <h2>Nouvelle recherche sauvegardée</h2>
-        <label>Nom <input name="nom" required maxlength="255"></label>
-        <label>Texte <input name="texte" maxlength="255"></label>
-        <label>Zone géographique <input name="zoneGeographique" maxlength="255"></label>
-        <label>État de l’objet
-            <select name="etatObjet">
-                <option value="">Indifférent</option>
-                <option th:each="etat : ${etats}" th:value="${etat}" th:text="${etat}"></option>
-            </select>
-        </label>
-        <label>Mot-clé <input name="motCle" maxlength="255"></label>
-        <label>Main propre
-            <select name="mainPropre">
-                <option value="">Indifférent</option>
-                <option value="true">Oui</option>
-                <option value="false">Non</option>
-            </select>
-        </label>
-        <label>Envoi possible
-            <select name="envoiPossible">
-                <option value="">Indifférent</option>
-                <option value="true">Oui</option>
-                <option value="false">Non</option>
-            </select>
-        </label>
-        <label>Notifications
-            <select name="notificationsActives">
-                <option value="true" selected>Activées</option>
-                <option value="false">Désactivées</option>
-            </select>
-        </label>
-        <button type="submit">Enregistrer la recherche</button>
+        <div class="grille-formulaire">
+            <label>Nom <input name="nom" required maxlength="255"></label>
+            <label>Texte <input name="texte" maxlength="255"></label>
+            <label>Zone géographique <input name="zoneGeographique" maxlength="255"></label>
+            <label>État de l’objet
+                <select name="etatObjet">
+                    <option value="">Indifférent</option>
+                    <option th:each="etat : ${etats}" th:value="${etat}" th:text="${etat}"></option>
+                </select>
+            </label>
+            <label>Mot-clé <input name="motCle" maxlength="255"></label>
+            <label>Main propre
+                <select name="mainPropre">
+                    <option value="">Indifférent</option>
+                    <option value="true">Oui</option>
+                    <option value="false">Non</option>
+                </select>
+            </label>
+            <label>Envoi possible
+                <select name="envoiPossible">
+                    <option value="">Indifférent</option>
+                    <option value="true">Oui</option>
+                    <option value="false">Non</option>
+                </select>
+            </label>
+            <label>Notifications
+                <select name="notificationsActives">
+                    <option value="true" selected>Activées</option>
+                    <option value="false">Désactivées</option>
+                </select>
+            </label>
+        </div>
+        <div class="actions">
+            <button type="submit" class="bouton-principal">Enregistrer la recherche</button>
+        </div>
     </form>
 </main>
+<footer th:replace="~{fragments/layout :: pied}"></footer>
 </body>
 </html>

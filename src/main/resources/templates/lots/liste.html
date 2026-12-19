@@ -1,23 +1,41 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>Lots d’objets</title></head>
+<head th:replace="~{fragments/layout :: tete('Lots d’objets')}">
+    <meta charset="UTF-8">
+    <title>Lots d’objets</title>
+</head>
 <body>
-<main>
-    <h1>Lots d’objets</h1>
-    <p th:if="${lots.isEmpty()}">Aucun lot pour le moment.</p>
-    <article th:each="lot : ${lots}">
-        <h2><a th:href="@{/lots/{id}(id=${lot.id})}" th:text="${lot.titre}"></a></h2>
-        <ul><li th:each="annonce : ${lot.annonces}">
-            <a th:href="@{/annonces/{id}(id=${annonce.id})}" th:text="${annonce.titre}"></a>
-        </li></ul>
-    </article>
-    <form th:if="${connecte}" method="post" th:action="@{/lots}">
+<header th:replace="~{fragments/layout :: entete('lots')}"></header>
+<main id="contenu" class="conteneur">
+    <div class="en-tete-page">
+        <div>
+            <h1>Lots d’objets</h1>
+            <p class="meta">Plusieurs annonces d’un même donneur, cédées ensemble.</p>
+        </div>
+    </div>
+    <p class="vide" th:if="${lots.isEmpty()}">Aucun lot pour le moment.</p>
+    <ul class="liste-cartes" th:unless="${lots.isEmpty()}">
+        <li class="carte" th:each="lot : ${lots}">
+            <div class="carte-titre">
+                <h2><a th:href="@{/lots/{id}(id=${lot.id})}" th:text="${lot.titre}"></a></h2>
+                <span class="badge" th:classappend="'statut-' + ${#strings.toLowerCase(lot.statut)}"
+                      th:text="${lot.statut}"></span>
+            </div>
+            <ul class="liste-simple"><li th:each="annonce : ${lot.annonces}">
+                <a th:href="@{/annonces/{id}(id=${annonce.id})}" th:text="${annonce.titre}"></a>
+            </li></ul>
+        </li>
+    </ul>
+    <form th:if="${connecte}" class="carte formulaire" method="post" th:action="@{/lots}">
         <h2>Créer un lot</h2>
         <label>Titre <input name="titre" required maxlength="255"></label>
-        <label>Description <textarea name="description" required></textarea></label>
+        <label>Description <textarea name="description" rows="3" required></textarea></label>
         <label>Identifiants des annonces séparés par des virgules <input name="annonceIds" required></label>
-        <button>Créer le lot</button>
+        <div class="actions">
+            <button type="submit" class="bouton-principal">Créer le lot</button>
+        </div>
     </form>
 </main>
+<footer th:replace="~{fragments/layout :: pied}"></footer>
 </body>
 </html>

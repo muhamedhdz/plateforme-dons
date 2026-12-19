@@ -1,37 +1,52 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title th:text="${annonce == null ? 'Créer une annonce' : 'Modifier l’annonce'}"></title></head>
+<head th:replace="~{fragments/layout :: tete(${annonce == null ? 'Créer une annonce' : 'Modifier l’annonce'})}">
+    <meta charset="UTF-8">
+    <title>Annonce</title>
+</head>
 <body>
-<main>
-    <a th:href="@{/annonces}">Toutes les annonces</a>
+<header th:replace="~{fragments/layout :: entete('annonces')}"></header>
+<main id="contenu" class="conteneur conteneur-etroit">
+    <p class="fil">
+        <a th:href="@{/annonces}">Toutes les annonces</a>
+        <th:block th:if="${annonce != null}"> / <a th:href="@{/annonces/{id}(id=${annonce.id})}"
+                                                  th:text="${annonce.titre}"></a></th:block>
+    </p>
     <h1 th:text="${annonce == null ? 'Créer une annonce' : 'Modifier l’annonce'}"></h1>
-    <form method="post" th:action="${annonce == null} ? @{/annonces} : @{/annonces/{id}(id=${annonce.id})}">
+    <form class="carte formulaire" method="post"
+          th:action="${annonce == null} ? @{/annonces} : @{/annonces/{id}(id=${annonce.id})}">
         <input th:if="${annonce != null}" type="hidden" name="_method" value="PUT">
-        <p><label>Titre <input name="titre" maxlength="255" required th:value="${annonce?.titre}"></label></p>
-        <p><label>Description <textarea name="description" required th:text="${annonce?.description}"></textarea></label></p>
-        <p><label>État de l’objet
-            <select name="etatObjet" required>
-                <option th:each="etat : ${T(fr.uca.dons.domaine.EtatObjet).values()}" th:value="${etat}"
-                        th:selected="${etat == annonce?.etatObjet}" th:text="${#strings.replace(etat, '_', ' ')}"></option>
-            </select>
-        </label></p>
-        <p><label>Zone géographique <input name="zoneGeographique" maxlength="255" required th:value="${annonce?.zoneGeographique}"></label></p>
+        <label>Titre <input name="titre" maxlength="255" required th:value="${annonce?.titre}"></label>
+        <label>Description <textarea name="description" rows="5" required th:text="${annonce?.description}"></textarea></label>
+        <div class="grille-formulaire">
+            <label>État de l’objet
+                <select name="etatObjet" required>
+                    <option th:each="etat : ${T(fr.uca.dons.domaine.EtatObjet).values()}" th:value="${etat}"
+                            th:selected="${etat == annonce?.etatObjet}" th:text="${#strings.replace(etat, '_', ' ')}"></option>
+                </select>
+            </label>
+            <label>Zone géographique <input name="zoneGeographique" maxlength="255" required th:value="${annonce?.zoneGeographique}"></label>
+        </div>
         <fieldset>
             <legend>Modes de remise (au moins un)</legend>
-            <label><input type="checkbox" name="mainPropre" value="true" th:checked="${annonce?.mainPropre}">Main propre</label>
-            <label><input type="checkbox" name="envoiPossible" value="true" th:checked="${annonce?.envoiPossible}">Envoi possible</label>
+            <label class="case"><input type="checkbox" name="mainPropre" value="true" th:checked="${annonce?.mainPropre}">Main propre</label>
+            <label class="case"><input type="checkbox" name="envoiPossible" value="true" th:checked="${annonce?.envoiPossible}">Envoi possible</label>
         </fieldset>
-        <p><label>Mots-clés (séparés par des virgules)
+        <label>Mots-clés (séparés par des virgules)
             <input name="motsCles" th:value="${annonce == null ? '' : #strings.listJoin(annonce.motsCles, ', ')}">
-        </label></p>
-        <p th:if="${annonce != null}"><label>Statut
+        </label>
+        <label th:if="${annonce != null}">Statut
             <select name="statut">
                 <option th:each="statut : ${T(fr.uca.dons.domaine.StatutAnnonce).values()}" th:value="${statut}"
                         th:selected="${statut == annonce.statut}" th:text="${statut}"></option>
             </select>
-        </label></p>
-        <button type="submit">Enregistrer</button>
+        </label>
+        <div class="actions">
+            <button type="submit" class="bouton-principal">Enregistrer</button>
+            <a th:href="${annonce == null} ? @{/annonces} : @{/annonces/{id}(id=${annonce.id})}">Annuler</a>
+        </div>
     </form>
 </main>
+<footer th:replace="~{fragments/layout :: pied}"></footer>
 </body>
 </html>
